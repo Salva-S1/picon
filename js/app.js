@@ -43,6 +43,8 @@ function comprueba(P) {
   const J = JUEGO[P.g], persona = p => p && /^[\w:-]{4,24}$/.test(p.u) && typeof p.n === 'string' && Number.isInteger(p.m) && p.m >= 0 && p.m < MASCARAS.length;
   if (!J || !Array.isArray(P.d) || P.d.length < 1 || P.d.length > (J.tipo === 'duelo' ? 2 : 3) || !Array.isArray(P.p) || !persona(P.p[0]) || (P.p[1] && !persona(P.p[1])) || (P.d.length > 1 && !P.p[1])) throw Error('datos');
   if (J.tipo === 'duelo' ? !P.d.every(J.vale) : !(J.valeTrampa(P.d[0]) && (!P.d[1] || (J.valeJugada(P.d[1].j) && J.valeTrampa(P.d[1].t))) && (!P.d[2] || J.valeJugada(P.d[2])))) throw Error('jugada');
+  if (!/^[a-z0-9]{8}$/.test(P.id)) throw Error('id');
+  delete P.v; delete P.vivo; // lo del modo en vivo nunca llega por un link normal
   P.p.forEach(p => { if (p) p.n = p.n.slice(0, 14); });
   P.c = String(P.c || '').slice(0, 90); P.x = String(P.x || '').slice(0, 60); P.s = String(P.s).slice(0, 20);
   P.i = [0, 1].map(k => lim(Math.trunc(+P.i?.[k]) || 0, 0, 99));
@@ -50,6 +52,7 @@ function comprueba(P) {
   return P;
 }
 function resultado(P, t) {
+  if (P.v) return { ...P.v, ver: x => x, detalle: P.v.det.map(([a, x, b, g]) => fila(esc(a), esc(x), esc(b), g)).join('') };
   const c = JUEGO[P.g].cuenta(P, t); let [a, b] = c.pts;
   if (a === b && c.desempate) [a, b] = c.desempate;
   c.gana = a === b ? -1 : (a > b) !== !!c.menos ? 0 : 1; c.ver ??= x => x;
@@ -76,8 +79,9 @@ function inicio() {
   const m = ver(`<section class="cartel">${ring(yo?.m ?? 0, r?.m ?? (yo?.m === 1 ? 0 : 1))}
       ${r ? `<p class="tanteo"><span>${esc(yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}</span></p>` : ''}</section>
     <section class="hoy"><p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p>
-      <button class="grande" id="ir">${hecho ? 'Jugar otro' : 'Jugar'}</button>
+      <button class="grande" id="ir">${hecho ? 'Jugar otro' : 'Jugar'}</button>${CASA ? `<button class="grande claro" id="vivo">${salaFresca() ? 'Volver a la sala en vivo' : 'Jugar en vivo'}</button>` : ''}
       ${p ? `<button class="enlace" id="otra">${p.P.p[1] ? esc(p.P.p[1].n) : 'Tu rival'} todavía no juega ${JUEGO[p.P.g].nom}. Mandar otra vez</button>` : `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>`}</section>`, { nav: 'inicio', clase: 'inicio' });
+  if (CASA) $('#vivo', m).onclick = () => salaFresca() ? vuelveSala() : listaVivo();
   $('#ir', m).onclick = () => hecho ? lista() : reta(J.id, 'd' + hoy());
   if (p) $('#otra', m).onclick = () => enviar(p.P, p.t, p.rol);
 }
@@ -143,9 +147,10 @@ function castigo(P, t) {
   const pinta = () => { $('#cs', m).innerHTML = cuatro.map((c, i) => `<button data-c="${i}" aria-pressed="${i === sel && !$('#propio', m).value.trim()}">${c}</button>`).join(''); $$('[data-c]', m).forEach(b => b.onclick = () => { sel = +b.dataset.c; $('#propio', m).value = ''; pinta(); }); };
   pinta(); $('#propio', m).oninput = pinta;
   $('#mas', m).onclick = () => { cuatro = r.baraja(CASTIGOS.filter(c => !cuatro.includes(c))).slice(0, 4); sel = 0; pinta(); };
-  $('#ok', m).onclick = () => { P.c = $('#propio', m).value.trim() || cuatro[sel]; P.x = $('#pulla', m).value.trim(); enviar(P, t, 0); };
+  $('#ok', m).onclick = () => { P.c = $('#propio', m).value.trim() || cuatro[sel]; P.x = $('#pulla', m).value.trim(); P.vivo ? abreSala(P) : enviar(P, t, 0); };
 }
 const enlace = (P, t, rol) => DIRECCION + '#' + empaqueta({ ...P, trazo: t?.[rol] || '' });
+async function copia(b, todo, url) { try { await navigator.clipboard.writeText(todo); b.textContent = 'Copiado'; } catch { b.insertAdjacentHTML('afterend', `<input readonly aria-label="Link" value="${esc(url)}">`); b.nextSibling.select(); } }
 function enviar(P, t, rol) {
   const primera = P.d.length === 1, fin = P.d.length === necesita(P), J = JUEGO[P.g], r = P.p[1 - rol];
   if (!fin) { S.duelos[P.id] = { P: copiaDe(P), t, rol, est: 'enviado', ts: Date.now() }; guarda(); }
@@ -154,7 +159,7 @@ function enviar(P, t, rol) {
     <p>${primera ? 'Mándaselo al toque. Hasta que juegue, nadie sabe quién ganó.' : fin ? `${esc(r.n)} todavía no ve el resultado.` : `Falta que juegue ${esc(r.n)}.`}</p>
     ${CASA ? `<a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">Mandar por WhatsApp</a><button class="grande claro" id="cop">Copiar el link</button>` : ''}
     ${primera ? `<button class="${CASA ? 'enlace' : 'grande'}" id="mesa">${CASA ? 'Estamos juntos: jugar en este celular' : 'Pasar el celular y jugar'}</button>` : ''}${CASA ? '' : '<p class="nota">Esta es una prueba en un solo celular. Para mandarlo por WhatsApp falta publicarla.</p>'}</div>`, { clase: 'pagina' });
-  if (CASA) $('#cop', m).onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(txt + '\n' + url); b.textContent = 'Copiado'; } catch { b.insertAdjacentHTML('afterend', `<input readonly aria-label="Enlace" value="${esc(url)}">`); b.nextSibling.select(); } };
+  if (CASA) $('#cop', m).onclick = e => copia(e.target, txt + '\n' + url, url);
   if (primera) $('#mesa', m).onclick = () => perfil(o => { P.p[1] = o; pasa(P, t, 1); }, { otro: true, ocupada: P.p[0].m, def: Object.entries(S.riv).filter(([u, x]) => u.startsWith('mesa:') && x.m !== P.p[0].m).map(x => x[1])[0] });
 }
 function pasa(P, t, rol) {
@@ -192,7 +197,7 @@ function final(P, t, rol, avisar, mesa) {
 
 // --- Abrir un enlace --------------------------------------------------------------
 function abre(txt) {
-  let P; try { P = comprueba(desempaqueta(txt)); } catch { return aviso('Este link está malogrado', 'Capaz se cortó al copiarlo. Pide que te lo manden otra vez.'); }
+  let P; try { P = desempaqueta(txt); if (P.vivo) return entraVivo(compruebaVivo(P)); P = comprueba(P); } catch { return aviso('Este link está malogrado', 'Capaz se cortó al copiarlo. Pide que te lo manden otra vez.'); }
   const n = P.d.length, yo = S.yo ? P.p.findIndex(p => p?.u === S.yo.u) : -1, g = S.duelos[P.id], t = g?.t ? [...g.t] : [], autor = (n - 1) % 2;
   if (P.trazo) t[autor] = P.trazo; delete P.trazo;
   if (g?.est === 'hecho') return final(g.P, t, g.rol, false);
@@ -206,10 +211,10 @@ function abre(txt) {
 function aviso(a, b) { const m = ver(`<div class="reglas">${mascara(2, 'pierde', 'grande-m')}<h1>${a}</h1><p>${b}</p><button class="grande" id="ok">Volver al inicio</button></div>`, { clase: 'pagina' }); $('#ok', m).onclick = inicio; }
 function arranca() {
   const h = location.hash.slice(1);
-  if (h.includes('.')) { history.replaceState(null, '', location.pathname + location.search); abre(h); } else inicio();
+  if (h.includes('.')) { history.replaceState(null, '', location.pathname + location.search); cierraSala(false); abre(h); } else inicio();
 }
 
 $$('nav button').forEach(b => b.onclick = () => ({ inicio, lista, marcador })[b.dataset.v]());
-$('#salir').onclick = inicio; $('#marca').onclick = inicio;
+$('#salir').onclick = $('#marca').onclick = () => { if (sala) { cierraSala(); delete S.sala; guarda(); } inicio(); };
 addEventListener('hashchange', arranca);
 arranca();
