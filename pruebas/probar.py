@@ -156,10 +156,10 @@ with sync_playwright() as pw:
                 p.click(abre); assert p.locator(f'#hoja button[data-m="{q.evaluate("S.yo.m")}"]').is_disabled(); p.click(f'#hoja button[data-m="{m}"]'); p.click('#hs'); assert p.evaluate('S.yo.m') == m and p.locator('#hoja').is_hidden()
                 q.wait_for_function("m=>sala.otro.m===m", arg=m, timeout=5000); p.wait_for_timeout(500)
                 for x in (p, q): assert m in ve(x, sel), (abre, ve(x, sel))
-            cambia(A, B, '.mia .tirale', 5, '.arranque .mascara'); foto(B, 'cara-reglas'); [p.click('#ok') for p in (A, B)]; [p.wait_for_selector('.jugando .mano', timeout=9000) for p in (A, B)]
-            A.click('#vsyo'); foto(A, 'cara-juego'); A.click('#hc'); cambia(B, A, '#vsyo', 7, '.choque .mascara'); foto(A, 'cara-enjuego'); print('en las reglas y en pleno juego: OK'); robots(); acaba(); robots(False); cuenta()
-            for p in (A, B): assert ve(p, '.fin .mascara') and set(ve(p, '.fin .mascara')) == {5, 7}
-            foto(B, 'cara-fin'); cambia(B, A, '.mia .tirale', 3, '.fin .mascara'); cambia(A, B, '#vsyo', 0, '#vs .mascara'); [p.click('#salir') for p in (A, B)]; juntos(A, B); cambia(A, B, '#cara', 8, '.cara'); cambia(B, A, '#yo', 1, '.cara'); foto(A, 'cara-sala')
+            cambia(A, B, '.mia .tirale', 12, '.arranque .mascara'); foto(B, 'cara-reglas'); [p.click('#ok') for p in (A, B)]; [p.wait_for_selector('.jugando .mano', timeout=9000) for p in (A, B)]
+            A.click('#vsyo'); foto(A, 'cara-juego'); A.click('#hc'); cambia(B, A, '#vsyo', 15, '.choque .mascara'); foto(A, 'cara-enjuego'); print('en las reglas y en pleno juego: OK'); robots(); acaba(); robots(False); cuenta()
+            for p in (A, B): assert ve(p, '.fin .mascara') and set(ve(p, '.fin .mascara')) == {12, 15}
+            foto(B, 'cara-fin'); cambia(B, A, '.mia .tirale', 2, '.fin .mascara'); cambia(A, B, '#vsyo', 0, '#vs .mascara'); [p.click('#salir') for p in (A, B)]; juntos(A, B); cambia(A, B, '#cara', 13, '.cara'); cambia(B, A, '#yo', 14, '.cara'); foto(A, 'cara-sala')
             A.evaluate("cambiaCara(2)"); B.evaluate("cambiaCara(2)"); A.wait_for_timeout(1500); a, b = [p.evaluate('[S.yo.m,sala.otro.m]') for p in (A, B)]; assert a == b[::-1] and a[0] != a[1], (a, b); print('en el resultado, en la sala y los dos el mismo a la vez: OK'); [p.reload() for p in (A, B)]; juntos(A, B); assert [A.evaluate('S.yo.m'), B.evaluate('S.yo.m')] == [a[0], b[0]]; print('se queda guardado: OK')
         elif QUE == 'usuario':
             robots(); acaba(); robots(False); c = cuenta(); [p.click('#salir') for p in (A, B)]; juntos(A, B); foto(A, 'pique-sala'); A.click('#yo'); foto(A, 'cara-hoja'); A.click('#hu'); foto(A, 'usuario'); mia = re.search(r'http\S+', urllib.parse.unquote(A.locator('#wa').get_attribute('href').split('text=')[1])).group(0); A.click('#marca'); B.click('#yo'); B.click('#hu'); B.click('#cop')

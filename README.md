@@ -40,7 +40,7 @@ Sin instalar, sin cuenta y sin costo. El marcador y las deudas se guardan en cad
 | `js/sala.js` | La sala: conexión, acuerdo de qué se juega, partida, marcador en vivo y datos iguales en los dos |
 | `js/app.js` | Pantallas, marcador, deudas, la lista de `CASTIGOS` y el juego de cada día (`CICLO`) |
 | `js/efectos.js` | Golpes, confeti, sacudidas y cosas que se tiran |
-| `js/personajes.js` y `personajes.css` | Los 12 personajes animados (`cara(i, gesto)`) y la portada de afiche chicha. Hay caricaturas dibujadas de gente conocida, con el nombre parodiado; sin fotos. Página para uso personal: antes de venderla o promocionarla habría que cambiar esas caricaturas |
+| `js/personajes.js` y `personajes.css` | Los 20 personajes animados (`cara(i, gesto)`) y la portada de afiche chicha. Hay caricaturas dibujadas de gente conocida, con el nombre parodiado; sin fotos. Página para uso personal: antes de venderla o promocionarla habría que cambiar esas caricaturas |
 | `estilo.css` y `movimiento.css` | El aspecto y las animaciones de pantallas y botones |
 | `js/util.js` y `js/figuras.js` | Azar repetible; dibujos de Copia bamba |
 | `pruebas/probar.py` | Dos celulares simulados en la misma sala: juegos, cortes, recargas y colados |
