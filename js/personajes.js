@@ -1,6 +1,6 @@
 // Los personajes: cada jugador escoge uno. cara(i, gesto) dibuja la cabeza (120 × 140, con cuernos y plumas que se salen un poco);
 // ring(a, b) es la portada, un afiche chicha con los dos frente a frente. Lo que se mueve está en personajes.css.
-// Son parodias de tipos que todos conocen: ninguno es una persona de verdad ni un personaje registrado.
+// Los famosos son caricaturas hechas a mano, con cariño y con el nombre cambiado. Es un juego de casa: no se vende.
 // Gestos: normal, gana, pierde, golpe (le acaban de dar) y izq, cen, der (para dónde mira, en Penales).
 const TRAZO = '#1A1210', LINEA = `stroke="${TRAZO}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"`;
 const pieza = (d, color, mas = '') => `<path d="${d}" fill="${color}" ${LINEA} ${mas}/>`;
@@ -29,6 +29,15 @@ function boca(x, y, w, g, { dientes = 1, labio = '', lengua = '#F0564A', dentro 
 const cejas = (y, g, color = TRAZO, x = 38, w = 13, grosor = 7) => { const q = g === 'pierde' ? 7 : g === 'gana' || g === 'golpe' ? -9 : -4, b = g === 'pierde' ? -4 : g === 'gana' || g === 'golpe' ? -4 : 5; return parte('ceja', raya(`M${x - w} ${y + (g === 'pierde' ? 4 : 0)}Q${x} ${y + q} ${x + w} ${y + b}`, grosor, color)) + parte('ceja otra', raya(`M${120 - x + w} ${y + (g === 'pierde' ? 4 : 0)}Q${120 - x} ${y + q} ${120 - x - w} ${y + b}`, grosor, color)); };
 
 const PIEL = '#E0A26B', SOMBRA = '#C98455';
+// Piezas que comparten varios: orejas, narices, rubor, ojos maquillados y hombros (los de la cabeza y los de la portada).
+const orejas = c => espejo(parte('oreja', pieza('M20 64q-15-7-14 9t16 14z', c)));
+const nariz = (y, c) => pieza(`M60 ${y}q-11 14-7 19t14 0q4-5-7-19z`, c);
+const naricita = (y, c) => raya(`M54 ${y}q6 5 12 0`, 3.5, c);
+const rubor = c => espejo(`<circle cx="33" cy="91" r="8" fill="${c}" opacity=".55"/>`);
+const maquilla = (y, sombra, iris, r = 11.5) => lado => ({ r, p: 5, iris, antes: `<path d="M${60 + lado * 6} ${y - 4}q${lado * 14}-22 ${lado * 33}-3l${-lado * 5} 9z" fill="${sombra}"/>`, despues: raya(`M${60 + lado * 8} ${y - 5}q${lado * 12}-14 ${lado * 26}-1m${-lado * 11}-7l${lado * 3}-7m${lado * 4} 10l${lado * 8}-6m${-lado * 4} 9l${lado * 9}-1`, 4) });
+const hombros = (c, mas = '') => parte('hombros', pieza('M2 148q4-22 34-28l24 8 24-8q30 6 34 28z', c) + mas); // en la portada no salen: ahí está el cuerpo entero
+const cuello = c => parte('hombros', pieza('M44 112h32l4 34H40z', c));
+const HOMBROS = 'M-98 160q2-90 56-102l22-8h40l22 8q54 12 56 102z', espejoC = s => `${s}<g transform="scale(-1 1)">${s}</g>`;
 const MASCARAS = [
   { // Diablada puneña: cachos de colores, ojazos y víboras en la frente
     n: 'Diablo', a: '#E5322D', b: '#FFC62B', c: '#2BB24C', tam: .88,
@@ -60,72 +69,71 @@ const MASCARAS = [
     },
     cuerpo: (x, p) => p('M-92 160q6-94 50-104l22-8h40l22 8q44 10 50 104z', '#2F5BE0') + p('M-50 54q50 34 100 0l22 26q-72 56-144 0z', '#FF9DBB') + p('M-40 104h80l10 56H-50z', '#E5322D') + `<g fill="#FFC62B" stroke="${TRAZO}" stroke-width="3"><path d="M0 74l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z"/></g><path d="M-60 78q60 40 120 0" stroke="#fff" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" fill="none"/>`,
   },
-  { // Con la maleta lista: siempre a punto de que lo vaquen. El peluquín tiene vida propia
-    n: 'Presi Vacado', a: '#D91023', b: '#FFFDF6', c: '#23304D',
+  { // El sombrero chotano manda: con el golpe sale volando
+    n: 'Pedro Castigo', a: '#F2D27A', b: '#23304D', c: '#C8102E', tam: .86,
     dibuja(g) {
-      const pelo = pieza('M20 52Q8 22 34 12q14-12 38-8 30 2 31 30 1 10-4 18-3-14-12-20-24 12-52 4-12 4-15 16z', '#2B2730') + raya('M38 16q12 12 48 4M30 26q6 8 14 8', 3, '#6E6878');
-      return pieza('M2 146q4-22 34-28l24 10 24-10q30 6 34 28z', '#23304D') + pieza('M38 116l22 16 22-16-4 30H42z', '#FFFDF6') + parte('corbata', pieza('M60 126l7 6-3 14h-8l-3-14z', '#1557D0'))
-        + parte('banda', `<path d="M10 124l24-6 40 28H42z" fill="#D91023" ${LINEA}/><path d="M18 122l8-2 38 26H53z" fill="#fff"/>`)
-        + espejo(parte('oreja', pieza('M20 66q-14-6-13 9t15 14z', SOMBRA)))
-        + pieza('M60 18c29 0 41 18 41 44 0 34-15 62-41 62S19 96 19 62c0-26 12-44 41-44z', PIEL)
-        + espejo(raya('M29 82q9 6 18 1', 3, '#B5703C')) + raya('M41 26q19-5 38 0M44 35q16-4 32 0', 2.5, '#B5703C')
-        + `<g class="ojos">${par(41, 79, 67, g, { r: 11, p: 4.6 })}</g>` + cejas(50, g, '#2B2730', 40, 12, 7)
-        + pieza('M60 68q-10 17-7 20t14 0q4-3-7-20z', SOMBRA)
-        + (g === 'normal' || g === 'izq' || g === 'cen' || g === 'der' ? parte('boca sonrisa', pieza('M36 97q24 9 48 0 0 18-24 18T36 97z', '#fff') + raya('M38 105q22 7 44 0M48 101v12M60 102v13M72 101v12', 2.2)) : boca(60, 100, 44, g))
-        + parte('peluquin' + (g === 'pierde' ? ' chueco' : g === 'golpe' ? ' volando' : ''), pelo)
-        + (g === 'gana' ? '' : ['M16 40q-8 11 0 15 8-4 0-15z', 'M104 36q-8 11 0 15 8-4 0-15z', 'M108 60q-7 10 0 13 7-3 0-13z'].map((d, i) => parte('sudor', `<path d="${d}" fill="#6FD0F5" stroke="${TRAZO}" stroke-width="2.500"/>`, -i * .55)).join(''));
+      const vuela = g === 'pierde' || g === 'golpe';
+      return hombros('#23304D', pieza('M42 124l18 12 18-12-4 24H46z', '#F7EBCB')) + orejas('#B87747')
+        + pieza('M60 28c30 0 43 14 43 38 0 16-2 32-8 44-7 13-19 20-35 20s-28-7-35-20c-6-12-8-28-8-44 0-24 13-38 43-38z', '#D0905C')
+        + pieza('M17 74Q8 26 60 24t43 50q-6-3-7-25-6-8-15-8-21 4-42 0-8 0-15 8-1 22-7 25z', '#1E1A1C')
+        + (vuela ? pieza('M50 27q-4-12 4-16 0 6 5 8 2-7 9-8-3 8 2 16z', '#1E1A1C') : '')
+        + `<g class="ojos">${par(39, 81, 79, g, { r: 10, p: 5 })}</g>` + cejas(64, g, '#1E1A1C', 38, 14, 9)
+        + espejo(raya('M31 89q8 5 16 1', 2.5, '#A96C3E') + raya('M39 98q-6 6-4 14', 2.5, '#A96C3E')) + nariz(78, '#B87747')
+        + boca(60, 108, g === 'gana' ? 42 : 34, g, { labio: '#A8553F' })
+        + parte('sombrero' + (vuela ? ' vuela' : ''), '<g transform="translate(0 -9)">' + pieza('M-24 40Q-12 28 16 36q44-10 88 0 28-8 40 4-20 20-84 19T-24 40z', '#E3CB92') + pieza('M-24 40Q-10 26 18 33q42-8 84 0 28-7 42 7-30 11-84 11T-24 40z', '#FFF2CF')
+          + pieza('M23 41Q18 8 32-9q14-13 28-3 14-10 28 3 14 17 9 50-37 8-74 0z', '#FFF2CF') + pieza('M23 41q-1-7-1-13 38 8 76 0 0 6-1 13-37 8-74 0z', '#C99A55') + raya('M60-11q-3 12 0 22M37 0q4 6 3 14M83 0q-4 6-3 14', 3, '#D9BE84') + '</g>');
     },
-    cuerpo: (x, p) => p('M-104 160q2-92 60-104l24-8h40l24 8q58 12 60 104z', '#23304D') + p('M-24 48L0 74l24-26 6 112h-60z', '#FFFDF6') + p('M0 72l11 10-5 60-6 10-6-10-5-60z', '#1557D0') + p('M-84 74l40-20 116 106H16z', '#D91023') + '<path d="M-70 67l14-7 110 100H34z" fill="#fff"/>',
-    // la caja de la mudanza
-    delante: (x, p) => `<g class="caja" transform="translate(-6 -22) scale(.9)">${p('M-34 116l10-44q12 12 10 44zM-14 116q-4-34 14-46 4 24-2 46z', '#2BB24C')}${p('M6 82h34v34H6z', '#FFC62B')}${p('M12 88h22v20H12z', '#CFE8FF')}${p('M-52 110H56l-8 54H-44z', '#C08A4E')}${p('M-52 110l-12 14 36-2 8-12zM56 110l12 14-36-2-8-12z', '#D9A867')}</g>`,
+    cuerpo: (x, p) => p(HOMBROS, '#23304D') + p('M-24 50q24 18 48 0l-10 110h-28z', '#F7EBCB') + espejoC(p('M-24 50l-16 8 14 102h16z', '#C8102E') + '<path d="M-28 70l8 8-6 10 8 8-5 10 8 8" fill="none" stroke="#FFD84D" stroke-width="4.500" stroke-linejoin="round"/>'),
   },
-  { // Plumas, pestañas y una carcajada que se escucha hasta el Callao
-    n: 'La Vedette', a: '#FF3FA4', b: '#19C9B8', c: '#FFD84D', tam: .93,
+  { // Plumas, cerquillo platinado y un beso para todo el Perú
+    n: 'Susy Días', a: '#FF3FA4', b: '#19C9B8', c: '#FFE46B', tam: .93,
     dibuja(g) {
-      const plumas = [-78, -52, -26, 26, 52, 78, 0].map((a, i) => parte('pluma', `<g transform="rotate(${a} 60 58)">${pieza('M60 40Q38 14 52-14q6-10 16 0Q82 14 60 40z', i % 2 ? '#19C9B8' : '#FF3FA4')}${raya('M60 34Q56 8 60-8M59 14l-8-7M60 14l8-7', 2.5, i % 2 ? '#0D8A7E' : '#B81C70')}</g>`, -i * .21)).join('');
-      const O = lado => ({ r: 11.5, p: 5, iris: '#1E9A55', antes: `<path d="M${60 + lado * 6} 62q${lado * 14}-22 ${lado * 32}-2l${-lado * 4} 8z" fill="#19A9E9"/>`, despues: raya(`M${60 + lado * 9} 61q${lado * 11}-13 ${lado * 25}-1m${-lado * 11}-7l${lado * 3}-9m${lado * 4} 12l${lado * 9}-7m${-lado * 5} 11l${lado * 11}-1`, 4.2) });
-      return plumas + parte('melena', espejo(pieza('M60 20Q16 14 12 58q2 14-5 24t3 22q-2 14 12 20 14 4 18-10z', '#FFD84D') + raya('M20 60q4 16-3 26t5 22M29 52q2 10-1 20', 3, '#D99A1E')))
-        + pieza('M60 30c25 0 37 15 37 37 0 31-14 58-37 58S23 98 23 67c0-22 12-37 37-37z', '#F3BE92')
-        + pieza('M22 64Q22 26 60 26t38 38q-8-22-28-26-6 8-20 8-18 2-28 18z', '#FFD84D')
-        + pieza('M28 34q32-16 64 0l-4 11q-28-12-56 0z', '#FFC62B') + [36, 48, 60, 72, 84].map((x, i) => `<circle class="brillo" style="--d:${-i * .2}s" cx="${x}" cy="${i === 2 ? 32 : i % 4 ? 34 : 37}" r="${i === 2 ? 5 : 3}" fill="${i % 2 ? '#fff' : '#E5133A'}"/>`).join('')
-        + espejo('<circle cx="35" cy="88" r="8" fill="#FF6F7D" opacity=".6"/>')
-        + `<g class="ojos">${par(42, 78, 67, g, O)}</g>` + cejas(50, g, '#8A5A1E', 41, 11, 4)
-        + raya('M57 82q3 4 7 0', 4, '#C97C4E') + punto(40, 96, 2.6, TRAZO, false)
-        + (g === 'normal' || g === 'izq' || g === 'cen' || g === 'der' ? boca(60, 97, 34, g, { labio: '#E5133A' }) : boca(60, 97, g === 'gana' ? 44 : 34, g, { labio: '#E5133A' }))
-        + parte('boa', [10, 27, 44, 61, 78, 95, 110].map((x, i) => punto(x, 134 + (i % 2) * 5, 11, i % 2 ? '#FF79C1' : '#FF3FA4')).join(''));
+      const quieta = ['normal', 'izq', 'cen', 'der'].includes(g);
+      return [-66, -36, 36, 66, 0].map((a, i) => parte('pluma', `<g transform="rotate(${a} 60 58)">${pieza('M60 40Q38 14 52-14q6-10 16 0Q82 14 60 40z', i % 2 ? '#19C9B8' : '#FF3FA4')}${raya('M60 20V-8M59 10l-8-7M60 10l8-7', 2.5, i % 2 ? '#0D8A7E' : '#B81C70')}</g>`, -i * .21)).join('')
+        + parte('melena', espejo(pieza('M60 14Q12 10 9 58q0 20-7 38t2 42q16 12 34 2l6-80z', '#FFE46B') + raya('M18 62q4 24-4 46t2 26M28 66q3 22-1 62', 3, '#D9A52A')))
+        + pieza('M60 26c26 0 39 16 39 40 0 32-16 60-39 60S21 98 21 66c0-24 13-40 39-40z', '#F6C39B')
+        + rubor('#FF6F7D') + `<g class="ojos">${par(41, 79, 73, g, maquilla(73, '#4FB4F2', '#1E9A55'))}</g>`
+        + pieza('M18 68Q10 16 60 16t42 52q-4-6-8-9-34-8-68 0-4 3-8 9z', '#FFE46B') + raya('M34 28q-6 14-6 27M47 22q-5 14-5 32M60 20v33M73 22q5 14 5 32M86 28q6 14 6 27', 3, '#D9A52A')
+        + (g === 'pierde' ? cejas(62, g, '#A8742A', 41, 9, 4) : '') + naricita(87, '#D08A60')
+        + (quieta ? parte('boca besa', pieza('M37 103q12-15 23-4 11-11 23 4-9 20-23 20t-23-20z', '#E5133A') + raya('M42 104q18 7 36 0', 3) + raya('M49 114q6 4 12 3', 3, '#FF8FA0')) : boca(60, 103, g === 'gana' ? 46 : 38, g, { labio: '#E5133A' }))
+        + espejo(parte('arete', `<circle cx="17" cy="108" r="9" fill="none" stroke="${TRAZO}" stroke-width="7.500"/><circle cx="17" cy="108" r="9" fill="none" stroke="#FFC62B" stroke-width="3.500"/>`))
+        + parte('boa', [10, 27, 44, 61, 78, 95, 110].map((x, i) => punto(x, 137 + (i % 2) * 4, 10, i % 2 ? '#FF79C1' : '#FF3FA4')).join(''));
     },
     cuerpo: (x, p) => p('M-86 160q4-88 48-100l18-8h40l18 8q44 12 48 100z', '#19C9B8') + `<g fill="#fff"><circle cx="-50" cy="120" r="4"/><circle cx="-24" cy="132" r="4"/><circle cx="4" cy="118" r="4"/><circle cx="30" cy="134" r="4"/><circle cx="56" cy="120" r="4"/></g><g class="boa">${[-92, -70, -46, -22, 2, 26, 50, 74, 94].map((k, i) => `<circle cx="${k}" cy="${70 + Math.abs(k) * .18 + (i % 2) * 9}" r="19" fill="${i % 2 ? '#FF79C1' : '#FF3FA4'}" ${LINEA}/>`).join('')}</g>`,
   },
-  { // Gorra para atrás, barba y micro: se ríe de su propio chiste
-    n: 'Standapero', a: '#1E8A4C', b: '#F4E04D', c: '#1A1210',
+  { // Canoso, cejón y con chiva: levanta una ceja antes del remate
+    n: 'Ricardo Mendocita', a: '#8E97A6', b: '#E5322D', c: '#1A1210',
     dibuja(g) {
-      return espejo(parte('oreja', pieza('M20 64q-15-7-14 9t16 14z', SOMBRA)))
-        + pieza('M60 20c30 0 42 18 42 44 0 38-16 66-42 66S18 102 18 64c0-26 12-44 42-44z', PIEL)
-        + pieza('M18 74q8 8 10 16 10-8 32-8t32 8q2-8 10-16 2 26-8 42-12 18-34 18t-34-18Q16 100 18 74z', '#33241C') + raya('M30 112l4 8M44 122l2 8M60 125v9M76 122l-2 8M90 112l-4 8', 2.6, '#6B4C38')
-        + pieza('M14 54Q10 6 60 6t46 48q-20-10-46-10T14 54z', '#1E8A4C') + pieza('M38 46q2-20 22-20t22 20q-22-5-44 0z', PIEL) + pieza('M44 45q0-13 10-15-2 7 4 9 0-7 8-9 0 6 6 7 4 3 4 8-16-3-32 0z', '#33241C') + pieza('M14 54q20-12 46-12t46 12l-2 9q-20-11-44-11T16 63z', '#F4E04D') + punto(60, 7, 4, '#F4E04D')
-        + `<g class="ojos">${par(41, 79, 70, g, { r: 11, p: 5.2 })}</g>`
-        + parte('ceja burla', raya(g === 'pierde' ? 'M28 60q8-4 24-8' : g === 'gana' ? 'M28 55q12-10 25-2' : 'M27 55q12-6 26 3', 8, '#33241C')) + parte('ceja burla otra', raya(g === 'pierde' ? 'M92 60q-8-4-24-8' : 'M93 51q-12-9-26 0', 8, '#33241C'))
-        + pieza('M60 72q-11 14-7 19t14 0q4-5-7-19z', SOMBRA)
-        + boca(60, 102, g === 'gana' ? 50 : 44, g, { labio: '#D98A72' })
-        + parte('micro' + (g === 'pierde' || g === 'golpe' ? ' suelto' : ''), pieza('M96 150l-6-26 12-4 12 26z', '#3A3A46') + punto(93, 116, 12, '#B9C0CC') + raya('M85 112l14-4M86 120l15-5M90 107l5 18M98 106l3 17', 1.8, '#6E7685') + pieza('M94 134q14-8 22 0t4 18H98z', PIEL) + raya('M98 140l16-4M99 147l17-3', 2.5));
+      return hombros('#F4F4F0', raya('M22 132l-3 14M34 128l-2 18M86 128l2 18M98 132l3 14', 2.5, '#5A5F68')) + orejas('#D99A6C')
+        + pieza('M60 20c31 0 44 18 44 45 0 38-17 65-44 65S16 103 16 65c0-27 13-45 44-45z', '#EFB88C')
+        + '<path d="M18 78q8 12 14 14 28-10 56 0 6-2 14-14-2 50-42 51-40-1-42-51z" fill="#8A6A58" opacity=".6"/>'
+        + pieza('M36 100q4-12 24-12t24 12q0 24-10 28-14 5-28 0-10-4-10-28z', '#2E2523')
+        + pieza('M14 66Q8 38 18 26q2-14 18-14 4-10 18-6 10-8 20 0 14-4 18 8 14 2 13 16 6 14 1 36-5-4-7-18-2-9-9-11l-7 4-6-7-8 6-7-7-7 7-8-6-6 7-7-4q-7 2-9 11-2 14-7 18z', '#A7AEB9') + raya('M28 32q0-9 8-12M44 28q0-10 8-14M62 27q2-10 9-13M80 30q2-8 9-10', 4, '#DDE2E8') + espejo(raya('M17 56q-1-10 2-18', 4.5, '#5F6570'))
+        + `<g class="ojos">${par(40, 80, 71, g, { r: 11, p: 5.4 })}</g>`
+        + parte('ceja burla', raya(g === 'pierde' ? 'M27 61q9-4 25-8' : 'M26 56q12-9 27 2', 9, '#2E2523')) + parte('ceja burla otra', raya(g === 'pierde' ? 'M93 61q-9-4-25-8' : 'M94 53q-12-9-27 1', 9, '#2E2523'))
+        + nariz(71, '#D99A6C') + boca(60, 102, g === 'gana' ? 46 : 38, g, { labio: '#D98A72' })
+        + parte('micro' + (g === 'pierde' || g === 'golpe' ? ' suelto' : ''), pieza('M96 150l-6-26 12-4 12 26z', '#3A3A46') + punto(93, 116, 12, '#B9C0CC') + raya('M85 112l14-4M86 120l15-5M90 107l5 18M98 106l3 17', 1.8, '#6E7685') + pieza('M94 134q14-8 22 0t4 18H98z', '#EFB88C') + raya('M98 140l16-4M99 147l17-3', 2.5));
     },
-    cuerpo: (x, p) => p('M-98 160q2-90 56-102l22-8h40l22 8q54 12 56 102z', '#1E8A4C') + p('M-24 50q24 26 48 0l10 110h-68z', '#fff') + p('M-46 58l24-8 4 110h-46zM46 58l-24-8-4 110h46z', '#F4E04D') + `<path d="M-60 84l-10 60M60 84l10 60" stroke="${TRAZO}" stroke-width="4" stroke-linecap="round"/>`,
+    cuerpo: (x, p) => p(HOMBROS, '#F4F4F0') + '<path d="M-76 80l-8 70M-58 66l-6 84M-38 62l-4 90M76 80l8 70M58 66l6 84M38 62l4 90" stroke="#5A5F68" stroke-width="3" stroke-linecap="round"/>' + p('M-24 49q24 30 48 0l8 111h-64z', '#1A1210') + raya('M-24 50l-8 110M24 50l8 110', 5, '#E5322D'),
   },
-  { // El tío del programa de las mañanas. Lleva treinta años diciendo «¡chicooos!»
-    n: 'Tío Dino', a: '#FF7A1A', b: '#19B5D9', c: '#FFE0A3',
+  { // Homenaje al dinosaurio de las mañanas: hocicón, cejas de peluche y un solo diente
+    n: 'Timofeo', a: '#6FD3D0', b: '#F0189A', c: '#FFDB1F', tam: .9,
     dibuja(g) {
-      const puas = [[60, -6, 0], [38, 0, -20], [82, 0, 20]].map(([x, y, a], i) => parte('pua', `<g transform="rotate(${a} ${x} 30)">${pieza(`M${x - 13} ${y + 34}Q${x - 6} ${y + 6} ${x} ${y}q6 6 13 34z`, '#19B5D9')}</g>`, -i * .2)).join('');
-      const abre = g === 'gana' ? 15 : g === 'golpe' ? 12 : 4;
-      return puas + parte('corbatin', pieza('M60 134l-26-12v24zM60 134l26-12v24z', '#E5133A') + punto(60, 134, 6, '#FFC62B'))
-        + pieza('M60 22c30 0 44 16 44 40 0 10-3 16-3 24H19c0-8-3-14-3-24 0-24 14-40 44-40z', '#FF7A1A') + espejo(punto(38, 46, 22, '#FF7A1A') + `<circle cx="38" cy="47" r="20" fill="#FF7A1A"/>`) + punto(60, 40, 5, '#19B5D9', false) + punto(49, 32, 3, '#19B5D9', false) + punto(72, 31, 3.5, '#19B5D9', false)
-        + parte('mandibula', `<path d="M14 90q46 18 92 0 2 ${26 + abre}-46 ${26 + abre}T14 90z" fill="#E8621A" ${LINEA}/><path d="M22 95q38 14 76 0 0 ${15 + abre}-38 ${15 + abre}T22 95z" fill="#4A0E16"/><path d="M40 ${106 + abre}q20-${8 + abre * .6} 40 0-20 10-40 0z" fill="#F0564A" class="lengua"/>`)
-        + pieza('M60 62c32 0 50 12 50 26 0 14-22 20-50 20S10 102 10 88c0-14 18-26 50-26z', '#FF9A45') + '<path d="M60 66c26 0 42 8 43 16-16-7-70-7-86 0 1-8 17-16 43-16z" fill="#FFC489"/>'
-        + `<path d="M24 102l4 9 7-6 5 9 7-7 6 9 7-8 7 8 6-9 7 7 5-9 7 6 4-9q-36 9-72 0z" fill="#fff" stroke="${TRAZO}" stroke-width="2.200" stroke-linejoin="round"/>`
-        + espejo(pieza('M44 74q-6-1-6 4t7 4 6-7z', '#C94E0E') + punto(20, 84, 3.4, '#19B5D9', false) + punto(28, 93, 2.6, '#19B5D9', false))
-        + `<g class="ojos">${par(38, 82, 46, g, { r: 15, p: 7, iris: '#7A3FF2' })}</g>` + espejo(parte('ceja', raya(g === 'pierde' ? 'M24 32q8-10 24-10' : g === 'normal' ? 'M24 24q12-9 26-1' : 'M24 20q12-10 26-2', 5, '#19B5D9')))
-        + (g === 'golpe' ? parte('diente', '<path d="M104 108l9-4 3 9-5-1-4 4z" fill="#fff" stroke="#1A1210" stroke-width="2.500"/>') : '');
+      const abre = g === 'gana' ? 12 : g === 'golpe' ? 10 : 3, triste = g === 'pierde';
+      return [[60, -26, 0], [38, -6, -26], [82, -6, 26]].map(([x, y, a], i) => parte('pua', `<g transform="rotate(${a} ${x} 30)">${pieza(`M${x - 11} ${y + 36}Q${x - 6} ${y + 8} ${x} ${y}q6 8 11 36z`, '#2BB24C')}</g>`, -i * .2)).join('')
+        + espejo(parte('oreja', pieza('M22 50Q4 32-9 40q-6 20 30 26z', '#C9B8AC') + '<path d="M18 52Q4 42-3 44q0 10 20 14z" fill="#F2A08C"/>'))
+        + pieza('M60 18c28 0 42 14 43 38l2 30H15l2-30c1-24 15-38 43-38z', '#7FDAD6')
+        + parte('pua', pieza('M45 22l-9-9 12 1-2-13 10 7 5-13 6 13 9-7-2 13 11-1-8 10q-16 6-32-1z', '#F0189A'), 0)
+        + espejo(punto(19, 94, 17, '#F2C60F'))
+        + parte('mandibula', `<path d="M20 98q40 14 80 0 4 ${32 + abre}-40 ${32 + abre}T20 98z" fill="#F2C60F" ${LINEA}/><path d="M30 101q30 10 60 0 0 ${16 + abre}-30 ${16 + abre}T30 101z" fill="#4A0E16"/><path d="M44 ${114 + abre}q16-${8 + abre * .5} 32 0-16 8-32 0z" fill="#F0564A" class="lengua"/>`)
+        + pieza(g === 'golpe' ? 'M96 112l10-3 2 12-9 1z' : 'M65 104h14v11q-7 5-14 0z', '#fff')
+        + pieza('M60 68c30 0 48 10 48 23 0 14-20 18-48 18S12 105 12 91c0-13 18-23 48-23z', '#FFDB1F') + '<path d="M60 72c22 0 36 5 40 13-14-6-66-6-80 0 4-8 18-13 40-13z" fill="#FFF07A"/>'
+        + espejo(pieza('M37 82q-3-16 8-17t11 15q-8 7-19 2z', '#C9B8AC') + `<ellipse cx="47" cy="75" rx="3" ry="4" fill="${TRAZO}"/>`)
+        + `<g class="ojos">${par(41, 79, 55, g, { r: 13.5, p: 7.5 })}</g>`
+        + espejo(parte('ceja', `<g transform="${triste ? 'rotate(-22 40 40)' : g === 'normal' ? '' : 'translate(0 -4)'}">${pieza('M20 47Q20 31 38 31q14 0 18 11l-7 0 0 6-8-4-3 6-5-5-5 6-3-5z', '#F0189A')}</g>`))
+        + pieza('M8 148l3-18 10 7 5-10 9 9 7-9 9 9 9-9 9 9 9-9 7 9 9-9 5 10 10-7 3 18z', '#F0189A');
     },
-    cuerpo: (x, p) => p('M-100 160q0-88 58-102l22-6h40l22 6q58 14 58 102z', '#FF7A1A') + p('M-36 92q36-22 72 0l14 68h-100z', '#FFE0A3') + p('M-70 62l22-8 14 60h68l14-60 22 8-10 98H-60z', '#7A3FF2') + `<g fill="#FFC62B" stroke="${TRAZO}" stroke-width="3"><circle cx="-34" cy="112" r="8"/><circle cx="34" cy="112" r="8"/></g>`,
+    cuerpo: (x, p) => p('M-100 160q0-88 58-102l22-6h40l22 6q58 14 58 102z', '#7FDAD6') + p('M-44 160q-4-84 44-86 48 2 44 86z', '#FFDB1F') + p('M-76 74l10-14 6 8 10-18 10 14 12-16 12 16 16-16 16 16 12-16 12 16 10-14 10 18 6-8 10 14-14 8-2 12-14-6-8 12-12-10-10 12-16-10-16 10-10-12-12 10-8-12-14 6-2-12z', '#F0189A'),
   },
   { // ¡Sube, sube, sube! Con el sencillo en la mano
     n: 'Cobrador', a: '#7A3FF2', b: '#C6F23D', c: '#FFC62B',
@@ -175,6 +183,170 @@ const MASCARAS = [
         + (g === 'golpe' ? parte('trozo', pieza('M96 14l14-6 4 14-10 4z', '#C4622F')) + parte('trozo otro', pieza('M112 40l10 2-3 11-9-3z', '#F3DDB5')) : '');
     },
     cuerpo: (x, p) => p('M-84 160q-14-60 30-96l34-14h40l34 14q44 36 30 96z', '#C4622F') + p('M-78 92q78 30 156 0l8 30q-86 34-172 0z', '#F3DDB5') + `<path d="M-66 112v-9h10v9h10v9M-32 122v-11h10v9h10v6M4 126v-9h10v-7h10v10M40 120v-9h10v-9h10v8" fill="none" stroke="#8E3D1C" stroke-width="5"/>`,
+  },
+  { // Cerquillo de lado, aretes de perla y a cada rato enseña la hora
+    n: 'Dina Relojarte', a: '#F0568A', b: '#FFC62B', c: '#5A3022',
+    dibuja(g) {
+      const roto = g === 'pierde' || g === 'golpe';
+      return hombros('#F0568A') + pieza('M60 8C16 4 7 36 9 66c1 22-3 36-8 48 12 12 30 12 40 2h38c10 10 28 10 40-2-5-12-9-26-8-48C113 36 104 4 60 8z', '#5A3022') + espejo(raya('M14 70q2 22-4 40M23 78q1 18-2 34', 3, '#94593C'))
+        + cuello('#DE9F74') + pieza('M60 24c26 0 39 18 39 42 0 34-16 60-39 60S21 100 21 66c0-24 13-42 39-42z', '#F0BC92')
+        + pieza('M45 16C24 20 16 44 18 78 24 58 38 46 51 25z', '#5A3022') + pieza('M42 17C64 0 108 14 102 78 98 56 88 46 72 40 57 36 47 28 42 17z', '#5A3022') + raya('M52 17q34 0 44 34M54 22q22 2 34 20', 3, '#94593C')
+        + rubor('#F28A7E') + espejo(raya('M40 98q-5 5-4 11', 2.2, '#C98A62'))
+        + `<g class="ojos">${par(41, 79, 73, g, maquilla(73, '#C98A8E', '#6B3F22', 10.5))}</g>` + (g === 'pierde' ? cejas(56, g, '#5A3022', 41, 12, 4.5) : espejo(parte('ceja', raya('M28 57q10-13 25-4', 4.5, '#5A3022')))) + naricita(88, '#C98A62') + raya('M56 76q-3 6-3 11', 2.5, '#D99C70')
+        + boca(60, 102, g === 'gana' ? 42 : 34, g, { labio: '#D13F67' }) + espejo(parte('arete', punto(18, 98, 6, '#FFFDF6')))
+        + parte('muneca', pieza('M82 152l5-24h30l5 24z', '#F0568A') + pieza('M90 132v-28h24v28z', '#F0BC92') + pieza('M87 107q-6-20 5-25 5-5 10-1 5-4 10 1 9 1 8 13l-4 12z', '#F0BC92') + raya('M98 84v9M107 84v9', 2.5) + raya('M89 119h26', 12) + raya('M90 119h24', 6, '#FFC62B')
+          + punto(102, 119, 17, '#FFC62B') + `<circle cx="102" cy="119" r="11" fill="#fff" stroke="${TRAZO}" stroke-width="2"/>` + (roto ? raya('M96 113l5 5-3 4 7 4M108 110l8-6-3 9 10-3-6 9 9 1', 2.6) : `<g class="aguja">${raya('M102 119v-8', 2.8)}</g><g class="aguja lenta">${raya('M102 119h5', 2.8)}</g>` + [[121, 101, 0], [83, 134, -.5]].map(([x, y, d]) => `<path class="brillo" style="--d:${d}s" d="M${x} ${y - 8}l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff" stroke="${TRAZO}" stroke-width="1.800"/>`).join('')));
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#F0568A') + p('M-26 48L0 96l26-48z', '#F0BC92') + espejoC(p('M-26 48l-18 9 6 34 34 34z', '#F78BB0')) + `<path d="M-20 56q20 34 40 0" fill="none" stroke="#FFFDF6" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/><circle cx="0" cy="136" r="6" fill="#FFC62B" ${LINEA}/>`,
+  },
+  { // Melena corta, dedo en alto y un grito que se oye en todo el set
+    n: 'Laura Gozzo', a: '#D91E36', b: '#F6D67E', c: '#1A1210',
+    dibuja(g) {
+      const grita = g !== 'pierde' && g !== 'golpe', a = g === 'gana' ? 34 : 29;
+      return hombros('#D91E36') + cuello('#DDA077') + pieza('M60 8C20 5 9 32 12 62c1 18-4 32-12 42 10 9 26 8 36-3h48c10 11 26 12 36 3-8-10-13-24-12-42C111 32 100 5 60 8z', '#F6D67E') + espejo(raya('M17 70q1 18-6 30M26 76q1 16-4 26', 3, '#C4933A'))
+        + pieza('M60 22c25 0 37 18 37 42 0 36-15 66-37 66S23 100 23 64c0-24 12-42 37-42z', '#F1BB92')
+        + pieza('M78 12C46 4 12 24 15 78 24 62 36 58 48 50 64 42 76 32 78 12z', '#F6D67E') + pieza('M74 13C96 12 108 36 104 78 98 58 82 44 74 13z', '#F6D67E') + raya('M70 17q-6 22-34 36M58 17q-20 10-30 34', 3, '#C4933A') + raya('M73 12l4 14', 5, '#8E6326')
+        + espejo('<path d="M27 88q8 2 12 12-8-1-12-12z" fill="#D98C68"/>')
+        + `<g class="ojos">${par(42, 79, 68, g, maquilla(68, '#B98A5C', '#5C7A3A', 10.5))}</g>`
+        + (g === 'pierde' ? cejas(54, g, '#9A6A2E', 42, 11, 4.5) : parte('ceja', raya('M29 50q12-4 22 7', 5, '#9A6A2E')) + parte('ceja otra', raya('M92 50q-12-4-22 7', 5, '#9A6A2E'))) + naricita(82, '#CB8A62')
+        + (grita ? parte('boca ' + (g === 'gana' ? 'rie' : 'grita'), `<path d="M41 97q19-13 38 0 4 ${a}-19 ${a}T41 97z" fill="#4A0E16" stroke="${TRAZO}" stroke-width="10"/><path d="M41 97q19-13 38 0 4 ${a}-19 ${a}T41 97z" fill="#4A0E16" stroke="#E2543F" stroke-width="5"/><path d="M45 97q15-8 30 0l-3 6q-12-5-24 0z" fill="#fff"/><path d="M50 ${89 + a}q10-9 20 0-10 6-20 0z" fill="#F0564A" class="lengua"/>`) : boca(60, 102, 36, g, { labio: '#E2543F' }))
+        + parte('dedo', pieza('M84 152l2-18h28l4 18z', '#D91E36') + pieza('M91 120V90q0-8 6.500-8t6.500 8v28z', '#F1BB92') + pieza('M93 92q0-10 4.500-10t4.500 10q-4 3-9 0z', '#E5133A') + pieza('M84 134q-5-18 4-22 8-2 9 4 9-5 15 0 9 4 4 20-16 6-32-2z', '#F1BB92') + raya('M88 124q10-7 16 2M107 117v9', 2.6));
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#D91E36') + p('M-24 48L0 112l24-64z', '#F1BB92') + p('M-14 78L0 112l14-34z', '#1A1210') + espejoC(p('M-24 48l-20 9 4 40 34 40z', '#A8122A')) + `<path d="M-18 54q18 40 36 0" fill="none" stroke="#FFC62B" stroke-width="3.500"/><circle cx="0" cy="78" r="8" fill="#FFC62B" ${LINEA}/>`,
+  },
+  { // Pelirroja de cerquillo, sonrisa de primicia y la cámara lista
+    n: 'Magaly Mediana', a: '#D8481E', b: '#12A07C', c: '#FFFDF6',
+    dibuja(g) {
+      const seria = g === 'pierde' || g === 'golpe';
+      return parte('melena', pieza('M60 5C14 2 6 36 7 66c1 28-7 46-6 64 8 16 34 16 42 4h34c8 12 34 12 42-4 1-18-7-36-6-64 1-30-7-64-53-61z', '#D8481E') + espejo(raya('M13 70q2 34-5 60M22 78q3 30-2 56', 3.5, '#FF9A52')))
+        + cuello('#D79468') + pieza('M60 22c27 0 41 16 41 41 0 18-6 32-16 44-8 11-16 19-25 19s-17-8-25-19C25 95 19 81 19 63c0-25 14-41 41-41z', '#EDB083')
+        + rubor('#EE7A63') + `<g class="ojos">${par(41, 79, 71, g, maquilla(71, '#8A4A34', '#6B3F22', 11))}</g>`
+        + pieza('M15 76C8 26 32 14 60 14s52 12 45 62q-5-9-12-17-3 5-8 2-5-6-10-6-4 5-8 1-7-5-14 0-4 4-8-1-5 0-10 6-5 3-8-2-7 8-12 17z', '#D8481E') + raya('M31 32q-7 10-6 24M46 24q-6 14-3 28M64 22q0 16 2 30M80 26q6 12 2 26M92 36q5 8 3 20', 3.5, '#FF9A52')
+        + (g === 'pierde' ? cejas(60, g, '#7A2A12', 41, 9, 4) : '') + naricita(86, '#C07A50')
+        + (seria ? boca(60, 101, 40, g, { labio: '#C41E3A' }) : parte(g === 'gana' ? 'boca rie' : 'boca sonrisa', `<path d="M33 94q27 9 54 0 0 ${g === 'gana' ? 31 : 23}-27 ${g === 'gana' ? 31 : 23}T33 94z" fill="${g === 'gana' ? '#4A0E16' : '#fff'}" stroke="${TRAZO}" stroke-width="9"/><path d="M33 94q27 9 54 0 0 ${g === 'gana' ? 31 : 23}-27 ${g === 'gana' ? 31 : 23}T33 94z" fill="${g === 'gana' ? '#4A0E16' : '#fff'}" stroke="#C41E3A" stroke-width="4.500"/>` + (g === 'gana' ? '<path d="M37 97q23 7 46 0l-3 10q-20 5-40 0z" fill="#fff"/><path d="M48 119q12-8 24 0-12 6-24 0z" fill="#F0564A" class="lengua"/>' : raya('M48 99v11M60 100v14M72 99v11', 1.8, '#C9B8C0'))))
+        + parte('camara', pieza('M74 118h9l5-9h17l5 9h12v29H74z', '#34343F') + punto(98, 132, 12, '#EDEFF4') + punto(98, 132, 7, '#4FB4F2') + '<circle cx="95" cy="129" r="2.500" fill="#fff"/>' + pieza('M112 150q-2-14 4-18 8-2 9 5t-3 14z', '#EDB083') + punto(80, 124, 3, '#E5322D', false)
+          + (seria ? '' : `<path class="flash" d="M106 84l4 12 11-6-5 12 12 4-12 4 5 12-11-6-4 12-4-12-11 6 5-12-12-4 12-4-5-12 11 6z" fill="#FFF6A8" stroke="${TRAZO}" stroke-width="2.500" stroke-linejoin="round"/>`));
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#12A07C') + p('M-28 48q28 34 56 0l6 4q-34 48-68 0z', '#0B6E55') + '<g fill="#7FF0D0"><circle cx="-52" cy="96" r="3.500"/><circle cx="-26" cy="112" r="3.500"/><circle cx="6" cy="104" r="3.500"/><circle cx="34" cy="116" r="3.500"/><circle cx="58" cy="98" r="3.500"/></g>',
+  },
+  { // El más vivo de la casa de los clowns: entradas, rulos a los lados y nariz roja que suena
+    n: 'Machinzote', a: '#FFC62B', b: '#1D4FC4', c: '#E5322D',
+    dibuja(g) {
+      const rulos = [[20, 34, 12], [9, 48, 13], [5, 66, 13], [6, 84, 13], [12, 101, 12], [22, 112, 9]];
+      return hombros('#FFC62B', pieza('M20 148l6-22 14-5 2 27zM100 148l-6-22-14-5-2 27z', '#1D4FC4')) + espejo(rulos.map(([x, y, r], i) => parte('rulo', punto(x, y, r, '#403844') + raya(`M${x - 5} ${y + 2}a5 5 0 1 1 6 4`, 2.6, '#9A90A2'), -i * .13)).join(''))
+        + pieza('M60 12c29 0 41 20 41 48 0 38-16 68-41 68S19 98 19 60c0-28 12-48 41-48z', '#EDB48A') + espejo(pieza('M45 14Q24 16 18 60q8-10 8-24 6-14 19-22z', '#1E1A1C')) + parte('rulo', raya('M52 16q-6-10 4-12 8 0 5 8m0-1q2-10 9-6 5 5-3 11', 4.5), 0)
+        + espejo(raya('M44 32q8-4 16-2', 2.5, '#C98A60'))
+        + pieza('M34 104q4-14 26-14t26 14q-6 0-10-3-4 6-4 14 0 12-12 14-12-2-12-14 0-8-4-14-4 3-10 3z', '#1E1A1C')
+        + `<g class="ojos">${par(41, 79, 68, g, { r: 11, p: 5.2 })}</g>` + (g === 'normal' ? espejo(parte('ceja', raya('M25 48q14-2 27 9', 9, '#1E1A1C'))) : cejas(52, g, '#1E1A1C', 39, 13, 9))
+        + boca(60, 104, g === 'gana' ? 40 : 30, g, { labio: '#C9705A' }) + espejo(raya('M20 74q14 4 28 10', 1.8, '#6A6270'))
+        + parte('narizota', punto(60, 85, 14, '#E5322D') + '<circle cx="55" cy="80" r="4" fill="#FF9A8E"/>');
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#FFC62B') + p('M-22 50q22 18 44 0l-4 12q-18 14-36 0z', '#E5322D') + espejoC(p('M-62 60l20-6 12 48h-26z', '#1D4FC4')) + p('M-56 98h112l6 62H-62z', '#1D4FC4') + espejoC(`<circle cx="40" cy="108" r="7" fill="#FFF6E0" ${LINEA}/>`),
+  },
+  { // Pelo neón que le tapa un ojo y su colador de la suerte colgado al cuello
+    n: 'Faraón Lomo Shady', a: '#FF7A1A', b: '#E4F23A', c: '#FF3F8E', tam: .95,
+    dibuja(g) {
+      return hombros('#6A35D9') + parte('melena', pieza('M60 6C22 4 10 28 11 58c0 22-4 38-9 56l12-4 2 14 12-8 6 10 8-14h36l8 14 6-10 12 8 2-14 12 4c-5-18-9-34-9-56C109 28 98 4 60 6z', '#FF3F8E') + espejo(raya('M17 66q1 22-6 38M26 74q1 18-3 36', 3.5, '#FF9ACB')))
+        + pieza('M60 24c26 0 39 16 39 40 0 34-16 62-39 62S21 98 21 64c0-24 13-40 39-40z', '#D9975F')
+        + `<g class="ojos">${par(41, 79, 70, g, { r: 10.5, p: 5 })}</g>` + cejas(55, g, '#2B1A12', 41, 11, 6) + nariz(72, '#BF7D48')
+        + (g === 'normal' ? parte('boca pico', pieza('M46 104q7-7 14-2 7-5 14 2-6 9-14 9t-14-9z', '#C4675A') + raya('M48 104q12 3 24-1', 2.6)) : boca(60, 103, g === 'gana' ? 40 : 32, g, { labio: '#C4675A' }))
+        + parte('mechon', pieza('M44 12l-6-14 11 7 5-14 7 13 10-10 0 13 13-4-6 11C100 18 106 40 101 60q-2 22-13 42 0-12-4-18-4 12-13 20 1-14-3-26-6 10-14 14 6-18 3-34-8-8-20-10-14 6-16 24Q14 22 44 12z', '#FF8A1F') + raya('M58 14q30 8 28 58M50 18q24 10 24 46M70 14q28 12 25 50', 4.5, '#E4F23A') + raya('M38 28q-10 6-13 18', 4, '#E4F23A'))
+        + parte('colador', raya('M31 118q29 24 58 0', 6.5) + raya('M31 118q29 24 58 0', 3, '#DDE2E8') + punto(60, 141, 14, '#E4F23A') + raya('M50 137h20M49 143h22M52 149h16M54 131v20M60 129v24M66 131v20', 1.6, '#8A9410'));
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#6A35D9') + `<g fill="none" stroke-width="9" stroke-linecap="round"><path d="M-78 96q18-22 30 0t26 6" stroke="#19E3C8"/><path d="M78 92q-18-20-30 4t-24 8" stroke="#FF3F8E"/><path d="M-70 128q20-14 32 2M70 126q-20-14-32 4" stroke="#FFC62B"/></g>` + p('M-20 50q20 20 40 0l-6 24h-28z', '#1A1210') + `<path d="M-28 54Q0 130 28 54" fill="none" stroke="#DDE2E8" stroke-width="5" stroke-dasharray="7 3"/><circle cx="0" cy="106" r="17" fill="#E4F23A" ${LINEA}/><path d="M-10 100h20M-12 106h24M-10 112h20M-6 92v28M0 90v32M6 92v28" stroke="#8A9410" stroke-width="2"/>`,
+  },
+  { // Tiene tres llamadas perdidas y no piensa contestar. Si le pegas, escupe
+    n: 'Llama Perdida', a: '#F0288C', b: '#19C9B8', c: '#FFF3DC', tam: .9,
+    dibuja(g) {
+      const baja = g === 'pierde', roja = '#E5133A';
+      const pompon = (x, y, c, d) => parte('pompon', punto(x, y, 7.5, c), d);
+      return pieza('M30 148q4-26 2-44h56q-2 18 2 44z', '#FFF3DC') + pieza('M29 130q31 12 62 0l2 13q-33 12-66 0z', '#F0288C') + raya('M36 140l6-5 6 6 6-6 6 6 6-6 6 6 6-6 6 5', 2.6, '#FFE83D')
+        + espejo(parte('orejota', `<g transform="${baja ? 'rotate(-52 34 34)' : ''}">${pieza('M38 38Q16 24 22-6 24-18 32-12 48 4 50 32z', '#FFF3DC')}<path d="M37 30Q25 18 28-3q12 10 14 32z" fill="#F2A08C"/>${pompon(23, 10, '#19C9B8', 0)}${pompon(21, 24, '#FFC62B', -.2)}${pompon(26, 37, '#F0288C', -.4)}</g>`))
+        + pieza('M60 24c24 0 36 14 36 36 0 10-2 18-4 26-3 22-14 36-32 36S31 108 28 86c-2-8-4-16-4-26 0-22 12-36 36-36z', '#FFF3DC')
+        + pieza('M34 42q-8-4-4-12 0-10 10-9 4-10 13-5 7-8 14 0 9-5 13 5 10-1 10 9 4 8-4 12-6 8-12 2-6 8-14 2-8 6-14-2-6 6-12-2z', '#FFFDF6')
+        + `<g class="ojos">${par(39, 81, 63, g, { r: 11.5, p: 6.5, iris: '#6B3F22' })}${g === 'normal' ? espejo(pieza('M26 62q13-16 26 0-13-6-26 0z', '#E5D3B0') + raya('M27 62l-7-4M30 57l-6-6', 3.5)) : ''}</g>`
+        + `<path d="M29 88Q60 72 91 88" fill="none" stroke="${TRAZO}" stroke-width="11"/><path d="M29 88Q60 72 91 88" fill="none" stroke="${roja}" stroke-width="5"/>`
+        + parte('trompa', pieza('M60 82c17 0 25 8 25 20 0 14-10 22-25 22s-25-8-25-22c0-12 8-20 25-20z', '#F4DDB5') + espejo(raya('M50 94q-4-4-5 2', 4)) + raya('M60 98v6', 3))
+        + (g === 'golpe' ? parte('boca', '<ellipse cx="60" cy="112" rx="8" ry="7" fill="#4A0E16"/>') + parte('escupe', pieza('M68 108q20-16 44-8-10 3-9 9 13-2 18 7-15 0-22 7-20 3-31-15z', '#9BE86A') + punto(124, 98, 6.5, '#9BE86A') + punto(131, 115, 4.5, '#9BE86A') + punto(116, 131, 4.5, '#9BE86A'))
+          : g === 'gana' ? boca(60, 108, 30, g) : baja ? raya('M50 112q5-7 10-1t10-1', 4) + parte('lengua', pieza('M62 112h9q3 16-4 16t-5-16z', '#F0564A')) : parte('boca mastica', raya('M48 106q6 6 12 0 6 6 12 0', 4) + raya('M54 116q6 3 12 0', 3)))
+        + espejo(pompon(27, 91, '#FFC62B', 0) + pompon(29, 104, '#19C9B8', -.3));
+    },
+    cuerpo: (x, p) => p('M-96 160q-6-66 40-86 16-8 18-30h76q2 22 18 30 46 20 40 86z', '#FFF3DC') + p('M-50 66Q0 92 50 66l16 40Q0 138-66 106z', '#F0288C') + `<path d="M-52 88l12 10 12-6 12 12 16-8 16 8 12-12 12 6 12-10" fill="none" stroke="#FFE83D" stroke-width="5" stroke-linejoin="round"/>` + ['#19C9B8', '#FFC62B', '#19C9B8', '#FFC62B', '#19C9B8'].map((c, i) => `<circle class="moneda" style="--d:${-i * .15}s" cx="${-48 + i * 24}" cy="${116 + (2 - Math.abs(i - 2)) * 5}" r="8" fill="${c}" ${LINEA}/>`).join(''),
+  },
+  { // El inca que deja en visto: mascapaicha, orejeras de oro y el celular sonando
+    n: 'Atahuasap', a: '#25C26A', b: '#E5133A', c: '#FFC62B', tam: .9,
+    dibuja(g) {
+      const cae = g === 'pierde' || g === 'golpe';
+      return hombros('#E5133A', raya('M14 138h92', 6, '#FFC62B')) + pieza('M60 18C22 16 12 40 13 66l-3 62q14 8 28 2h44q14 6 28-2l-3-62C108 40 98 16 60 18z', '#1E1A1C')
+        + [[52, -13, '#fff', 0], [68, 13, '#1E1A1C', -.4]].map(([x, a, c, d]) => parte('pluma', `<g transform="rotate(${a} ${x} 30)">${pieza(`M${x - 5} 32Q${x - 12} 4 ${x}-16 ${x + 12} 4 ${x + 5} 32z`, c)}${raya(`M${x} 26V-4`, 2.2, c === '#fff' ? '#B9AFA6' : '#6A6270')}</g>`, d)).join('')
+        + pieza('M60 28c26 0 38 14 38 38 0 14-4 28-10 40-7 13-16 22-28 22s-21-9-28-22c-6-12-10-26-10-40 0-24 12-38 38-38z', '#C98A58')
+        + espejo(parte('arete', punto(13, 90, 14, '#FFC62B') + `<circle cx="13" cy="90" r="8" fill="none" stroke="#B47A00" stroke-width="3"/>` + punto(13, 90, 3, '#E5133A', false)))
+        + `<g class="ojos">${par(41, 79, 77, g, { r: 10, p: 5.2 })}</g>` + cejas(64, g, '#1E1A1C', 41, 12, 6) + pieza('M60 74q-8 10-9 18 0 5 9 5t9-5q-1-8-9-18z', '#AE7142')
+        + boca(60, 108, g === 'gana' ? 40 : 30, g, { labio: '#9C5A40' })
+        + pieza('M17 54Q16 36 24 28q36-14 72 0 8 8 7 26-43-14-86 0z', '#E5133A') + raya('M20 47q40-13 80 0', 5, '#FFC62B') + raya('M23 36q37-13 74 0', 5, '#19C9B8') + raya('M20 47q40-13 80 0', 5.5, '#1A1210" stroke-dasharray="1 9')
+        + parte('fleco', pieza('M42 44h36l3 17-4-2-3 5-4-4-4 5-4-4-4 4-4-5-4 4-3-5-4 2z', '#E5133A') + raya('M48 48v10M54 48v11M60 48v11M66 48v11M72 48v10', 2, '#8E0A20') + pieza('M41 39h38v8H41z', '#FFC62B')) + punto(60, 28, 7, '#FFC62B')
+        + parte('celu' + (cae ? ' cae' : ''), pieza('M84 150q-4-20 4-28h24q10 8 6 28z', '#C98A58') + pieza('M84 92q0-5 5-5h22q5 0 5 5v40q0 5-5 5H89q-5 0-5-5z', '#23232B') + '<path d="M88 93h24v36H88z" fill="#DFF7E6"/><path d="M91 98h14v7H91zM96 109h13v7H96z" fill="#25C26A"/><path d="M91 120h11v6H91z" fill="#B7C4BC"/>' + raya('M99 112l2 2 4-4', 1.8, '#fff') + pieza('M79 118q6-3 10 0v6q-6 2-10 0zM79 128q6-3 10 0v6q-6 2-10 0z', '#C98A58') + (cae ? raya('M92 94l8 12-5 6 9 14', 2.2) : parte('globito', punto(116, 88, 8, '#E5133A') + raya('M116 84v5M116 92v.1', 3, '#fff'))));
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#E5133A') + p('M-46 54Q0 104 46 54l10 16Q0 128-56 70z', '#FFC62B') + `<path d="M-46 66Q0 114 46 66" fill="none" stroke="#B47A00" stroke-width="4" stroke-dasharray="3 7"/>` + [-54, -30, -6, 18, 42].map((k, i) => `<path d="M${k - 6} 116h24v24h-24z" fill="${i % 2 ? '#1A1210' : '#FFF3DC'}" ${LINEA}/><path d="M${k} 122h12v12h-12z" fill="${['#E5133A', '#FFC62B', '#19C9B8'][i % 3]}"/>`).join(''),
+  },
+  { // Reina de la selva y de internet: rulos cobrizos, mirada felina y garra lista
+    n: 'Tigrilla Oriental', a: '#F08A24', b: '#1A1210', c: '#FFD98A', tam: .92,
+    dibuja(g) {
+      const rulos = [[33, 24, 15], [17, 38, 15], [8, 56, 15], [5, 76, 15], [6, 96, 15], [14, 114, 14], [27, 124, 10]], seria = g === 'pierde' || g === 'golpe';
+      return espejo(rulos.map(([x, y, r], i) => parte('rulo', punto(x, y, r, '#E07A22') + raya(`M${x - 6} ${y + 3}a7 7 0 1 1 8 5`, 3.2, '#FFC04D'), -i * .14)).join('')) + pieza('M26 40Q30 10 60 10t34 30z', '#E07A22')
+        + pieza('M60 28c25 0 38 16 38 38 0 33-15 60-38 60S22 99 22 66c0-22 13-38 38-38z', '#F3BE94') + rubor('#F28A7E')
+        + `<g class="ojos">${par(41, 79, 74, g, maquilla(74, '#1E9A6A', '#C78A12', 10.5))}</g>` + (seria ? '' : espejo(raya('M51 78q-8 9-20 2-6-4-12-11', 4)))
+        + (g === 'pierde' ? cejas(61, g, '#7A3A12', 41, 10, 4) : '') + naricita(89, '#CC8A60')
+        + espejo([[31, 48, 9], [44, 45, 9], [55, 47, 7]].map(([x, y, r], i) => parte('rulo', punto(x, y, r, '#E07A22') + raya(`M${x - 3} ${y + 2}a4 4 0 1 1 5 3`, 2.6, '#FFC04D'), -i * .2)).join(''))
+        + espejo(parte('orejota', pieza('M18 26Q14 2 24-4q14 4 22 18z', '#F6B546') + '<path d="M23 19Q21 6 26 3q7 3 12 10z" fill="#F2A08C"/>')) + pieza('M16 42Q18 14 60 12t44 30q-10-10-44-10T16 42z', '#F6B546') + `<g fill="#4A2310">${[[28, 26], [42, 19], [56, 24], [70, 17], [83, 23], [94, 30]].map(([x, y]) => `<path d="M${x - 5} ${y}q5-8 10 0-1 6-4 5 0-5-3-4-3 3-3-1z"/>`).join('')}</g>`
+        + (seria ? boca(60, 104, 34, g, { labio: '#D9102F' }) : boca(60, 101, g === 'gana' ? 42 : 34, g, { labio: '#D9102F' }))
+        + parte('zarpa', pieza('M80 152q-4-20 2-30h32q8 10 4 30z', '#F6B546') + '<path d="M88 138q5-7 9 0-1 5-4 4M104 143q5-7 9 0-1 5-4 4" fill="none" stroke="#4A2310" stroke-width="3.500" stroke-linecap="round"/>' + [[84, 116, -14], [95, 110, -4], [106, 110, 6], [117, 117, 18]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})">${pieza(`M${x - 4} ${y - 5}l4-13 4 13z`, '#E5133A')}${punto(x, y, 7, '#F6B546')}</g>`).join('') + `<path d="M84 119h32v8H84z" fill="#F6B546"/>`);
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#F6B546') + p('M-24 46h48l4 16q-28 10-56 0z', '#1A1210') + `<path d="M-20 54h40" stroke="#FFC62B" stroke-width="5" stroke-dasharray="1 8" stroke-linecap="round"/><g fill="none" stroke="#4A2310" stroke-width="6" stroke-linecap="round">${[[-70, 92], [-46, 78], [-40, 108], [-14, 86], [-12, 118], [16, 100], [40, 80], [44, 116], [68, 96], [-66, 120], [70, 124]].map(([x, y]) => `<path d="M${x - 6} ${y}q6-10 12 0M${x + 4} ${y + 7}q-5 4-9 0"/>`).join('')}</g>`,
+  },
+  { // Sonero y chistoso: sombrero de medio lado, maracas y la risa más grande del Perú
+    n: 'Melcochón', a: '#19B5A5', b: '#FFC62B', c: '#2A2630', tam: .94,
+    dibuja(g) {
+      const maraca = (g2, d) => parte('maraca', pieza('M7 122l8 0 4 28H6z', '#8A5A2E') + punto(11, 110, 13, '#E5322D') + raya('M1 107q10 5 20 0M3 115q8 4 16 0', 3, '#FFE83D'), d), sonrie = g !== 'pierde' && g !== 'golpe';
+      return hombros('#FFF6E0', pieza('M46 126l14 10 14-10-4 22H50z', '#19B5A5')) + orejas('#A9744C')
+        + pieza('M60 26c29 0 42 16 42 40 0 36-16 64-42 64S18 102 18 66c0-24 13-40 42-40z', '#C68F63') + espejo(pieza('M19 52q-3 14 0 26l6-3q1-12 4-23z', '#8C8790'))
+        + espejo(raya('M29 84q8 4 15 0', 2.5, '#9A6540') + raya('M34 94q-7 6-5 16', 2.8, '#9A6540')) + `<g class="ojos">${par(41, 79, 72, g, { r: 10, p: 5 })}</g>` + cejas(59, g, '#3A3238', 40, 13, 7) + nariz(73, '#A9744C')
+        + (sonrie ? parte('boca ' + (g === 'gana' ? 'rie' : 'sonrisa'), pieza(`M34 96q26 9 52 0-1 ${g === 'gana' ? 30 : 23}-26 ${g === 'gana' ? 30 : 23}T34 96z`, '#4A0E16') + '<path d="M38 98q22 7 44 0l-3 9q-19 6-38 0z" fill="#fff"/>' + raya('M49 101v8M60 102v9M71 101v8', 1.6, '#C9C0C4') + `<path d="M46 ${g === 'gana' ? 121 : 116}q14-7 28 0-14 5-28 0z" fill="#F0564A" class="lengua"/>`) : boca(60, 104, 42, g))
+        + parte('sombrerito', `<g transform="rotate(-7 60 40)">${pieza('M6 50Q4 40 22 40h76q18 0 16 10-24 8-54 8T6 50z', '#2A2630')}${pieza('M25 44Q22 12 36 6q12-6 24 2 12-8 24-2 14 6 11 38-35 8-70 0z', '#2A2630')}${pieza('M25 44q-1-6 0-12 35 8 70 0 1 6 0 12-35 8-70 0z', '#FFC62B')}${raya('M60 10v10M40 12q-3 6-3 12', 2.6, '#6A6270')}</g>`)
+        + maraca(0, 0) + `<g transform="translate(120 0) scale(-1 1)">${maraca(1, -.12)}</g>`;
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#FFF6E0') + p('M-22 49q22 26 44 0l4 111h-52z', '#19B5A5') + espejoC(p('M-22 49l-24 8-10 103h34z', '#B8793A') + `<circle cx="28" cy="100" r="4" fill="#FFC62B"/><circle cx="29" cy="124" r="4" fill="#FFC62B"/>`),
+  },
+  { // Trenzas con puntas claras, chivita y el grito de gol en la garganta
+    n: 'Paolo Guerritas', a: '#E5133A', b: '#FFFDF6', c: '#2A1B14',
+    dibuja(g) {
+      const trenza = (x, y, a, l, d) => parte('trenza', `<g transform="rotate(${a} ${x} ${y})">${pieza(`M${x - 5.5} ${y}h11l-1 ${l}q-4.500 5-9 0z`, '#4F3526')}${pieza(`M${x - 5} ${y + l - 9}h10l-.5 9q-4.500 5-9 0z`, '#E2AE55')}</g>`, d);
+      const canta = g !== 'pierde' && g !== 'golpe';
+      return hombros('#FFFDF6', '<path d="M22 124l14-5 62 29H72z" fill="#E5133A"/>' + raya('M37 119l23 11 23-11', 6, '#E5133A')) + espejo(trenza(18, 26, 16, 34, -.1) + trenza(12, 40, 12, 30, -.4)) + orejas('#A56E44')
+        + pieza('M60 20c28 0 41 18 41 44 0 14-4 30-11 42-7 13-17 22-30 22s-23-9-30-22c-7-12-11-28-11-42 0-26 13-44 41-44z', '#C28A5C')
+        + '<path d="M22 84q8 18 16 24 4-14 22-14t22 14q8-6 16-24-4 44-38 44T22 84z" fill="#7A4A30" opacity=".7"/>' + pieza('M50 118q10-5 20 0-1 13-10 13t-10-13z', '#33231B') + raya('M44 96q16-9 32 0', 4.5, '#33231B')
+        + `<g class="ojos">${par(41, 79, 71, g, { r: 10.5, p: 5 })}</g>` + (g === 'pierde' ? cejas(58, g, '#2A1B14', 41, 12, 7) : espejo(parte('ceja', raya('M27 57q4-7 25 1', 7, '#2A1B14')))) + nariz(72, '#A56E44')
+        + (canta ? parte('boca ' + (g === 'gana' ? 'rie' : 'grita'), `<path d="M44 101q16-6 32 0 3 ${g === 'gana' ? 22 : 18}-16 ${g === 'gana' ? 22 : 18}T44 101z" fill="#4A0E16" stroke="${TRAZO}" stroke-width="3.500"/><path d="M48 101q12-4 24 0l-2 6q-10-3-20 0z" fill="#fff"/>`) : boca(60, 104, 34, g))
+        + pieza('M20 54Q14 14 60 12t40 42q-8-14-16-18-24-6-48 0-8 4-16 18z', '#4F3526') + [[30, 14, 30, 34, 0], [90, 14, -30, 34, -.5], [42, 10, 14, 34, -.2], [78, 10, -14, 34, -.7], [54, 6, 5, 32, -.35], [66, 6, -4, 38, -.55]].map(t => trenza(...t)).join('')
+        + (canta ? parte('dedo', pieza('M92 152l2-22h20l2 22z', '#C28A5C') + pieza('M97 122V96q0-7 6-7t6 7v28z', '#C28A5C') + pieza('M90 136q-4-16 4-19 7-1 8 4 8-4 13 0 6 4 3 17-14 5-28-2z', '#C28A5C') + raya('M93 127q9-6 14 2', 2.6)) : '');
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#FFFDF6') + '<path d="M-71 73L-43 59 68 160H14z" fill="#E5133A"/>' + `<path d="M-98 160q2-90 56-102l22-8h40l22 8q54 12 56 102" fill="none" ${LINEA}/>` + raya('M-26 50L0 72l26-22', 9) + raya('M-26 50L0 72l26-22', 4.5, '#E5133A'),
+  },
+  { // Calato pero con estilo: cresta, cadena y lentes de estrella
+    n: 'Viringo Star', a: '#7A6B8C', b: '#FFE83D', c: '#1A1210', tam: .88,
+    dibuja(g) {
+      const mira = ['izq', 'cen', 'der'].includes(g), roto = g === 'pierde';
+      const lentes = espejo(pieza('M20 56q18-6 37 0 2 24-16 26-19 2-21-26z', '#1A1210') + '<path d="M27 60h10l-7 14q-4-5-3-14z" fill="#8FE8FF" opacity=".8"/>') + raya('M56 59h8', 5) + (roto ? raya('M70 56l8 10-6 5 9 11', 2.6, '#fff') : '');
+      return hombros('#1A1210', raya('M20 132l6 6M94 138l6-6', 4, '#DDE2E8')) + espejo(parte('orejota', pieza('M34 48Q4 26 8-12q26 8 44 42z', '#6A5B70') + '<path d="M32 38Q14 20 15-1q14 10 26 28z" fill="#D98C98"/>'))
+        + pieza('M60 24c26 0 38 14 38 34 0 14-6 22-9 32-4 22-14 38-29 38S35 112 31 90c-3-10-9-18-9-32 0-20 12-34 38-34z', '#6A5B70') + espejo(raya('M44 46q8-5 14-1', 2.8, '#4A3D50')) + raya('M54 38q6-3 12 0', 2.8, '#4A3D50')
+        + parte('cresta', pieza('M44 34l-10-16 12 2-6-20 13 10 3-22 9 18 9-16-1 18 13-7-7 17 10 0-10 16q-18 8-35 0z', '#FFE9A8') + raya('M54 24l-3-12M61 24l1-20M70 25l5-11', 3, '#D9A93C'))
+        + `<g class="ojos">${mira || g === 'golpe' || roto ? par(41, 79, 65, g, { r: 11.5, p: 6, iris: '#C78A12' }) : ''}</g>`
+        + parte('lentes' + (mira ? ' arriba' : g === 'golpe' ? ' vuela' : roto ? ' caidos' : ''), lentes)
+        + parte('trompa', pieza('M60 78c16 0 24 8 25 18 1 12-10 18-25 18s-26-6-25-18c1-10 9-18 25-18z', '#8E7D94') + pieza('M48 84q12-8 24 0-2 11-12 12-10-1-12-12z', '#1A1210') + '<path d="M53 85q5-3 9-1" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none"/>')
+        + (g === 'golpe' || roto ? boca(60, 108, 30, g, { dientes: 0 }) : parte('boca ' + (g === 'gana' ? 'rie' : 'habla'), pieza(`M40 104q10 6 20-1 10 7 20 1-2 ${g === 'gana' ? 22 : 15}-20 ${g === 'gana' ? 22 : 15}T40 104z`, '#4A0E16') + '<path d="M44 107l3 6 4-5zM76 107l-3 6-4-5z" fill="#fff"/>') + parte('jadea', pieza('M54 113h13q3 19-6 19t-7-19z', '#F0687A') + raya('M61 116v8', 2, '#B8384C')))
+        + raya('M32 122q28 24 56 0', 9) + raya('M32 122q28 24 56 0', 4.5, '#FFC62B" stroke-dasharray="6 3') + pieza('M60 130l4 7 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z', '#FFC62B');
+    },
+    cuerpo: (x, p) => p(HOMBROS, '#1A1210') + p('M-24 50L0 120l24-70z', '#E5133A') + espejoC(p('M-24 50l-30 6 8 34 16 0 30 70V120z', '#3A3040')) + `<g fill="#DDE2E8" stroke="${TRAZO}" stroke-width="2">${[[-76, 84], [-66, 74], [-80, 98], [76, 84], [66, 74], [80, 98]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join('')}</g><path d="M50 104l4 8 9 1-6 7 1 9-8-4-8 4 1-9-6-7 9-1z" fill="#FFE83D" ${LINEA}/>`,
   },
 ];
 const GESTOS = ['normal', 'gana', 'pierde', 'izq', 'cen', 'der', 'golpe'];
