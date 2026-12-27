@@ -66,7 +66,7 @@ const JUEGOS = [
       const res = [], modos = ['El reloj se tapa a los 2 segundos', 'Sin reloj, puro cálculo', 'Este reloj está malogrado'];
       const metas = [r.entre(420, 750), r.entre(350, 900), r.entre(500, 950)].map(x => x * 10), prisa = r.uno([.68, .76, 1.28, 1.42]);
       for (let i = 0; i < 3; i++) {
-        el.innerHTML = `${rondas(3, i)}<h2>Páralo en ${seg(metas[i])}</h2><p>${modos[i]}</p><p class="cifra enorme" id="t">0,00</p><button class="boton-redondo" id="b">Empezar</button><p id="nota" class="nota">&nbsp;</p>`;
+        el.innerHTML = `${rondas(3, i)}<h2>Páralo en ${seg(metas[i])}</h2><p>${modos[i]}</p><p class="cifra enorme" id="t">0.00</p><button class="boton-redondo" id="b">Empezar</button><p id="nota" class="nota">&nbsp;</p>`;
         const b = $('#b', el), t = $('#t', el);
         await new Promise(sigue => {
           let ini = 0, fin_ = 0, cuadro;

@@ -1,12 +1,19 @@
-// Modo en vivo: los dos juegan a la vez. Supabase solo pasa los mensajes de un celular al otro; no se guarda nada allá.
+// La sala: los dos juegan a la vez, cada uno en su celular. Supabase solo pasa los mensajes; no se guarda nada allá.
 // La clave es la pública («publishable»), hecha para ir a la vista en la página. El proyecto no tiene tablas.
+// Tres juegos son frente a frente (VIVOS). Los otros once: cada uno juega lo suyo, el que acaba espera y el resultado sale para los dos.
 const VIVO = { url: 'wss://obieccorpeijszdqwgwh.supabase.co/realtime/v1/websocket', clave: 'sb_publishable_gOhnTZ9LIYUdlEYedRx9Og_oQs0yv0B' };
-const EN_VIVO = ['ya', 'penal', 'ykp'];
-const LEMA_VIVO = { ya: 'Sale el «¡YA!» en los dos celulares. El primero que toca gana la ronda.', penal: 'Uno patea y el otro tapa, al mismo tiempo. Le ves la mirada en vivo.', ykp: 'Los dos eligen y se destapa a la vez. Gana el que llega a 3.' };
+const REGLAS_VIVO = {
+  ya: ['Sale el «¡YA!» en los dos celulares.', 'El que reacciona más rápido gana la ronda.', 'Salen palabras parecidas. Si caes, la pierdes.'],
+  penal: ['Uno patea y el otro tapa, al mismo tiempo.', 'El que tapa ve en vivo para dónde miras. Floréalo.', 'Si empatan, hay muerte súbita.'],
+  ykp: ['Los dos eligen y se destapa a la vez.', 'Tienen 6 segundos por mano.', 'Gana el que llega a 3.'],
+};
+const esJuego = g => typeof g === 'string' && Object.hasOwn(JUEGO, g);
+const parVale = q => esJuego(q?.g) && /^[a-z0-9]{8}$/.test(q.id) && typeof q.s === 'string';
 let sala = null;
 const mascaraVale = m => Number.isInteger(m) && !!MASCARAS[m];
+const pista = t => { const r = $('#pista'); r.textContent = t || ''; r.hidden = !t; };
 const senal = t => { const r = $('#red'); r.textContent = t || ''; r.hidden = !t; };
-function cierraSala(aviso = true) { if (!sala) return; if (aviso) sala.envia({ t: 'chau' }); sala.cierra(); sala = null; senal(''); }
+function cierraSala(aviso = true) { if (!sala) return; if (aviso) sala.envia({ t: 'chau' }); sala.cierra(); sala = null; senal(''); pista(''); }
 
 class Sala {
   constructor(codigo, rol, host) {
@@ -16,7 +23,12 @@ class Sala {
     document.addEventListener('visibilitychange', this.vuelve);
     navigator.wakeLock?.request('screen').catch(() => {});
   }
-  limpia() { const e = this.esp; Object.assign(this, { ses: nuevoId(6), listo: false, otroSes: '', sal: [], vis: new Set(), ent: new Map(), esp: new Map(), ultimo: Date.now() }); e?.forEach(x => x.mal('corte')); }
+  // Al reconectarse el otro se empieza a contar de cero, pero si hay una partida guardable en curso no se pierde lo recibido.
+  limpia() {
+    const e = this.esp; Object.assign(this, { ses: nuevoId(6), listo: false, otroSes: '', sal: [], vis: new Set(), ultimo: Date.now() });
+    if (this.sigue) return ['par', 'res', 'nva'].forEach(k => { this.ent.delete(k); this.esp.delete(k); });
+    this.ent = new Map(); this.esp = new Map(); e?.forEach(x => x.mal('corte'));
+  }
   conecta() {
     clearTimeout(this.reintento); const ws = this.ws = new WebSocket(`${VIVO.url}?apikey=${VIVO.clave}&vsn=1.0.0`); this.dentro = false; this.oido = Date.now();
     const cae = () => { if (this.ws !== ws || !this.viva) return; this.dentro = false; clearTimeout(this.reintento); this.reintento = setTimeout(() => this.conecta(), 1200); };
@@ -42,7 +54,7 @@ class Sala {
   recibe(k) { if (this.ent.has(k)) { const v = this.ent.get(k); this.ent.delete(k); return Promise.resolve(v); } return new Promise((ok, mal) => this.esp.set(k, { ok, mal })); }
   cambia(k, v) { this.manda(k, v); return this.recibe(k); }
   llega(p) {
-    if (typeof p.de !== 'string' || p.de === S.yo.u || typeof p.ses !== 'string') return;
+    if (!p || typeof p.de !== 'string' || p.de === S.yo.u || typeof p.ses !== 'string') return;
     if (p.t === 'llena') { if (p.para === S.yo.u) { cierraSala(false); aviso('Esta sala ya está ocupada', 'Ya hay dos jugando. Pide que te manden otro reto.'); } return; }
     if (p.t === 'hola') {
       if (this.host ? p.de !== this.host.u : this.otro && this.otro.u !== p.de) return this.envia({ t: 'llena', para: p.de });
@@ -55,7 +67,7 @@ class Sala {
     }
     if (p.de !== this.otro?.u || p.ses !== this.otroSes) return;
     this.ultimo = Date.now();
-    if (p.t === 'm' && Number.isInteger(p.i) && !this.vis.has(p.i)) { this.vis.add(p.i); const e = this.esp.get(p.k); if (this.oye[p.k]) this.oye[p.k](p.v); else if (e) { this.esp.delete(p.k); e.ok(p.v); } else this.ent.set(p.k, p.v); }
+    if (p.t === 'm' && Number.isInteger(p.i) && !this.vis.has(p.i)) { this.vis.add(p.i); const e = this.esp.get(p.k); if (this.oye[p.k]) this.oye[p.k](p.v); else if (e) { this.esp.delete(p.k); e.ok(p.v); } else { this.ent.set(p.k, p.v); if (this.jugando && p.k === this.jugando) pista(`${this.otro.n} ya terminó`); } }
     else if (p.t === 'sigo') { const f = []; for (let i = 0; i < Math.min(p.n, 2000) && f.length < 40; i++) if (!this.vis.has(i)) f.push(i); if (f.length) this.envia({ t: 'falta', l: f }); }
     else if (p.t === 'falta' && Array.isArray(p.l)) p.l.slice(0, 40).forEach(i => this.sal[i] && this.envia(this.sal[i]));
     else if (p.t === 'chau') { const n = this.otro.n; cierraSala(false); delete S.sala; guarda(); aviso(`${esc(n)} se salió`, 'Mándale otro reto cuando quieras.'); }
@@ -65,25 +77,24 @@ class Sala {
 
 // --- Pantallas ----------------------------------------------------------------
 const salaFresca = () => S.sala && Date.now() - S.sala.ts < 72e5;
-const anota = (P, rol) => { S.sala = { P: copiaDe(P), rol, ts: Date.now() }; guarda(); };
-function listaVivo() {
-  const m = ver(`<h1 class="titulo">En vivo</h1><p>Los dos al mismo tiempo, cada uno en su celular.</p><div class="envivo">${EN_VIVO.map(g => `<button data-g="${g}"><svg viewBox="0 0 64 64" aria-hidden="true">${JUEGO[g].icono}</svg><span><b>${JUEGO[g].nom}</b>${LEMA_VIVO[g]}</span></button>`).join('')}</div>`, { clase: 'pagina' });
-  $$('[data-g]', m).forEach(b => b.onclick = () => conPerfil(() => castigo({ id: nuevoId(), vivo: nuevoId(12), g: b.dataset.g, s: nuevoId(), p: [S.yo, null], d: [], i: [0, 0] }, [])));
-}
+// Lo que ya jugué en esta partida queda en mi celular: si se cierra la página, al volver no se repite.
+const anota = (P, rol) => { const m = S.sala?.P.vivo === P.vivo && S.sala.mem?.id === P.id ? S.sala.mem : { id: P.id, dicho: {}, int: {} }; S.sala = { P: copiaDe(P), rol, ts: Date.now(), mem: m }; guarda(); };
+const abreVivo = (g, s) => conPerfil(() => castigo({ id: nuevoId(), vivo: nuevoId(12), g, s, p: [S.yo, null], d: [], i: [0, 0] }, []));
 function compruebaVivo(P) {
-  const q = P.p?.[0]; if (!/^[a-z0-9]{12}$/.test(P.vivo) || !EN_VIVO.includes(P.g) || !q || !/^[\w:-]{4,24}$/.test(q.u) || typeof q.n !== 'string' || !mascaraVale(q.m) || !/^[a-z0-9]{8}$/.test(P.id)) throw Error('vivo');
+  const q = P.p?.[0]; if (!/^[a-z0-9]{12}$/.test(P.vivo) || !esJuego(P.g) || !q || !/^[\w:-]{4,24}$/.test(q.u) || typeof q.n !== 'string' || !mascaraVale(q.m) || !/^[a-z0-9]{8}$/.test(P.id)) throw Error('vivo');
   return { id: P.id, vivo: P.vivo, g: P.g, s: String(P.s).slice(0, 20), c: String(P.c || '').slice(0, 90), x: String(P.x || '').slice(0, 60), p: [{ u: q.u, n: q.n.slice(0, 14), m: q.m }, null], d: [], i: [0, 0] };
 }
 // El que invita espera en la sala; el link lleva el código.
 function abreSala(P) {
   anota(P, 0); const url = DIRECCION + '#' + empaqueta(P), txt = `🥊 Habla, te reto EN VIVO a «${JUEGO[P.g].nom}». El que pierde: ${P.c}. Entra al toque, te estoy esperando:`;
-  const m = ver(`<div class="reglas">${mascara(S.yo.m, 'gana', 'grande-m')}<h1>Sala lista</h1><p>Mándale el link y regresa acá. Apenas entre, arrancan.</p><a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">Mandar por WhatsApp</a><button class="grande claro" id="cop">Copiar el link</button><p class="espera" id="est">Esperando a tu rival</p></div>`, { clase: 'pagina' });
+  const m = ver(`<div class="reglas">${mascara(S.yo.m, 'gana', 'grande-m')}<h1>Sala lista</h1><p>Mándale el link y regresa acá. Apenas entre, juegan los dos a la vez.</p><a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">Mandar por WhatsApp</a><button class="grande claro" id="cop">Copiar el link</button><p class="espera" id="est">Esperando a tu rival</p></div>`, { clase: 'pagina' });
   $('#cop', m).onclick = e => copia(e.target, txt + '\n' + url, url);
   conecta(P, 0);
 }
 function entraVivo(P) {
   const q = P.p[0];
   if (S.yo?.u === q.u) return salaFresca() && S.sala.P.vivo === P.vivo ? abreSala(S.sala.P) : aviso('Este reto es tuyo', 'Mándaselo a tu rival, que le toca entrar.');
+  if (salaFresca() && S.sala.P.vivo === P.vivo && S.sala.rol === 1) return vuelveSala();
   const m = ver(`<div class="reglas">${mascara(q.m, 'normal', 'grande-m')}<p>${esc(q.n)} te reta <b>en vivo</b> a</p><h1>${JUEGO[P.g].nom}</h1>${P.x ? `<div class="bocadillo">${esc(P.x)}</div>` : ''}<p class="pena">El que pierde: <b>${esc(P.c)}</b></p><button class="grande" id="ok">Ya, vamos</button></div>`, { clase: 'pagina' });
   const va = () => { anota(P, 1); esperaVivo(P); conecta(P, 1); };
   $('#ok', m).onclick = () => S.yo ? va() : perfil(p => { S.yo = p; guarda(); va(); }, { ocupada: q.m });
@@ -93,46 +104,91 @@ const vuelveSala = () => { const { P, rol } = S.sala; if (!rol) return abreSala(
 function conecta(P, rol) {
   cierraSala(false); const s = sala = new Sala(P.vivo, rol, rol ? P.p[0] : null);
   s.P = P;
+  const hecha = () => S.duelos[s.P.id]?.est === 'hecho', toma = q => { s.sigue = null; Object.assign(s.P, { id: q.id, g: q.g, s: q.s.slice(0, 20), d: [], v: undefined }); anota(s.P, rol); };
+  // Cada vez que los dos quedan conectados se ponen de acuerdo: qué partida es y quién ya la terminó.
   s.alListo = async () => {
     try {
-      if (rol === 0) { if (S.duelos[s.P.id]?.est === 'hecho') Object.assign(s.P, { id: nuevoId(), s: nuevoId(), v: undefined }); s.manda('par', { id: s.P.id, g: s.P.g, s: s.P.s }); }
-      else { const q = await s.recibe('par'); if (!EN_VIVO.includes(q?.g) || !/^[a-z0-9]{8}$/.test(q.id)) return; Object.assign(s.P, { id: q.id, g: q.g, s: String(q.s).slice(0, 20), v: undefined }); }
-      partida(s);
+      let suya;
+      if (rol === 0) { s.manda('par', { id: s.P.id, g: s.P.g, s: s.P.s, h: hecha() }); suya = await s.recibe('res'); }
+      else { const q = await s.recibe('par'); if (!parVale(q)) return; if (q.id !== s.P.id) toma(q); suya = q.h; s.manda('res', hecha()); }
+      const mia = hecha();
+      if (VIVOS[s.P.g] && !mia !== !suya) { // frente a frente y solo uno vio el final: se juega otra
+        if (rol === 0) { const q = { id: nuevoId(), g: s.P.g, s: nuevoId() }; s.manda('nva', q); toma(q); } else { const q = await s.recibe('nva'); if (!parVale(q)) return; toma(q); }
+        return partida(s);
+      }
+      if (!VIVOS[s.P.g] && S.sala.mem.id === s.P.id) Object.entries(S.sala.mem.dicho).forEach(([k, v]) => s.manda(s.P.id + k, v));
+      if (s.sigue === s.P.id) return;
+      if (!mia) return partida(s);
+      s.fin === s.P.id ? s.reofrece() : cierraPartida(s, S.duelos[s.P.id].t);
     } catch (e) { if (e !== 'corte') throw e; }
   };
 }
+const orden = (rol, mio, suyo) => rol ? [suyo, mio] : [mio, suyo];
 async function partida(s) {
-  const P = s.P, rol = s.rol, J = JUEGO[P.g]; P.p = rol ? [s.otro, S.yo] : [S.yo, s.otro]; anota(P, rol);
+  const P = s.P, rol = s.rol, id = P.id, J = JUEGO[P.g], frente = VIVOS[P.g], yo = s.corrida = {}, directo = s.directo; s.directo = false;
+  Object.assign(P, { p: rol ? [s.otro, S.yo] : [S.yo, s.otro], d: [], i: [0, 0], v: undefined }); anota(P, rol); s.sigue = frente ? null : id; s.fin = null; s.jugando = ''; pista('');
+  const mem = S.sala.mem, sigo = () => { if (sala !== s || s.corrida !== yo) throw 'corte'; };
+  const dice = (k, v) => { if (!frente) { mem.dicho[k] = v; guarda(); } s.manda(id + k, v); };
   try {
-    let m = ver(`<div class="reglas arranque"><div class="esquinas">${P.p.map(q => `<div>${mascara(q.m)}<span>${esc(q.n)}</span></div>`).join('')}</div><h1>${J.nom}</h1><p>${LEMA_VIVO[P.g]}</p><p class="cifra enorme" id="c">…</p></div>`, { clase: 'pagina' }), mio = turno;
-    const sigo = () => { if (turno !== mio || sala !== s) throw 'corte'; };
-    await s.cambia(P.id + 'ini', 1); sigo();
-    for (const n of ['3', '2', '1']) { $('#c', m).textContent = n; await espera(800); sigo(); }
-    m = ver('<div class="juego"></div>', { clase: 'jugando' }); mio = turno;
-    const v = await VIVOS[P.g]({ el: $('.juego', m), r: azar(P.s + P.g + 'vivo'), rol, yo: P.p[rol], otro: P.p[1 - rol], sigo, cambia: (k, x) => s.cambia(P.id + k, x), recibe: k => s.recibe(P.id + k), manda: (k, x) => s.manda(P.id + k, x), oye: (k, f) => { s.oye[P.id + k] = f; } });
-    sigo(); P.v = v; cierraPartida(s);
-  } catch (e) { if (e !== 'corte') throw e; }
+    const vuelvo = !frente && mem.dicho.ini;
+    let m = ver(`<div class="reglas arranque"><div class="esquinas">${P.p.map(q => `<div>${mascara(q.m)}<span>${esc(q.n)}</span></div>`).join('')}</div><h1>${J.nom}</h1><div id="c">${vuelvo || directo ? '' : `<ol>${(REGLAS_VIVO[P.g] || J.reglas).map(x => `<li>${x}</li>`).join('')}</ol><button class="grande" id="ok">Ya, vamos</button>`}</div></div>`, { clase: 'pagina' });
+    const c = $('#c', m);
+    if (!vuelvo) { if (!directo) await new Promise(ok => { $('#ok', m).onclick = ok; }); sigo(); dice('ini', 1); }
+    c.innerHTML = `<p class="espera">Falta ${esc(s.otro.n)}</p>`;
+    await s.recibe(id + 'ini'); sigo();
+    if (Object.keys(mem.dicho).length < 2) for (const n of ['3', '2', '1']) { c.innerHTML = `<p class="cuenta">${n}</p>`; await espera(800); sigo(); }
+    let t = [];
+    if (frente) {
+      m = ver('<div class="juego"></div>', { clase: 'jugando' });
+      P.v = await frente({ el: $('.juego', m), r: azar(P.s + P.g + 'vivo'), rol, yo: P.p[rol], otro: P.p[1 - rol], sigo, cambia: (k, x) => s.cambia(id + k, x), recibe: k => s.recibe(id + k), manda: (k, x) => s.manda(id + k, x), oye: (k, f) => { s.oye[id + k] = f; } });
+    } else {
+      // Un paso: juego lo mío, se lo mando y espero lo del otro. Si ya lo había jugado, no se repite.
+      const paso = async (k, vale, listo, falta, juega) => {
+        if (!(k in mem.dicho)) {
+          const i = mem.int[k] || 0; mem.int[k] = i + 1; guarda(); s.jugando = id + k; if (s.ent.has(id + k)) pista(`${s.otro.n} ya terminó`);
+          const r = await new Promise(ok => { const el = $('.juego', ver('<div class="juego"></div>', { clase: 'jugando' })), mio = turno; juega(el, (d, z) => { if (turno === mio) ok({ d, z: z ?? '', i }); }); });
+          sigo(); s.jugando = ''; pista(''); dice(k, r);
+        }
+        ver(`<div class="reglas">${mascara(s.otro.m, 'normal', 'grande-m')}<h1>${listo}</h1><p class="espera">${falta}</p><p class="nota">Lo tuyo ya quedó guardado.</p></div>`, { clase: 'pagina' });
+        const x = await s.recibe(id + k); sigo(); if (!x || !vale(x.d)) throw Error('jugada');
+        return [mem.dicho[k], { d: x.d, z: /^[\w~-]{2,1200}$/.test(x.z) ? x.z : '', i: lim(Math.trunc(+x.i) || 0, 0, 99) }];
+      };
+      const n = esc(s.otro.n), termine = ['¡Listo!', `Falta que termine ${n}`];
+      if (J.tipo === 'duelo') {
+        const [a, b] = await paso('d', d => J.vale(d), ...termine, (el, ok) => J.hacer(el, azar(P.s + P.g), ok));
+        P.d = orden(rol, a.d, b.d); t = orden(rol, a.z, b.z); P.i = orden(rol, a.i, b.i);
+      } else {
+        const [ta, tb] = await paso('t', d => J.valeTrampa(d), 'Trampa lista', `Falta que ${n} arme la suya`, (el, ok) => J.preparar(el, azar(P.s + P.g + rol + id), ok));
+        const [ja, jb] = await paso('j', d => J.valeJugada(d), ...termine, (el, ok) => J.responder(el, tb.d, azar(id + (rol ? 1 : 2)), ok, s.otro));
+        P.d = rol ? [tb.d, { j: ja.d, t: ta.d }, jb.d] : [ta.d, { j: jb.d, t: tb.d }, ja.d]; P.i = orden(rol, ja.i, jb.i);
+      }
+    }
+    sigo(); cierraPartida(s, t);
+  } catch (e) { if (e === 'corte') return; if (e.message !== 'jugada') throw e; cierraSala(); delete S.sala; guarda(); aviso('Algo no cuadra', 'La jugada llegó malograda. Armen otra sala.'); }
 }
-function cierraPartida(s) {
-  const P = copiaDe(s.P), rol = s.rol, id = P.id; final(P, [], rol, false); anota(P, rol);
+function cierraPartida(s, t) {
+  const P = copiaDe(s.P), rol = s.rol, id = P.id; s.sigue = null; s.fin = id; let dos, mia = '', suya = '';
+  const muestra = () => { final(P, t, rol, false); dos = $('.fin .dos'); }; muestra(); anota(P, rol);
   // Los dos comparan marcadores, por si a uno le faltaban retos.
   const r = S.riv[s.otro.u]; s.manda(id + 'k', [r.g, r.p, r.e]);
-  s.recibe(id + 'k').then(k => { if (!enteros(k, 3, 0, 9999)) return; const x = S.riv[P.p[1 - rol].u]; Object.assign(x, { g: Math.max(x.g, k[1]), p: Math.max(x.p, k[0]), e: Math.max(x.e, k[2]) }); guarda(); }).catch(() => {});
-  const dos = $('.fin .dos'), pinta = h => { dos.innerHTML = h; }; let mia = '', suya = '';
-  const arranca = q => { delete s.oye[id + 'pro']; delete s.oye[id + 'ace']; Object.assign(s.P, { id: q.id, g: q.g, s: q.s, v: undefined }); partida(s); };
+  s.recibe(id + 'k').then(k => { if (!enteros(k, 3, 0, 9999)) return; const x = S.riv[s.otro.u]; Object.assign(x, { g: Math.max(x.g, k[1]), p: Math.max(x.p, k[0]), e: Math.max(x.e, k[2]) }); guarda(); }).catch(() => {});
+  const arranca = q => { delete s.oye[id + 'pro']; delete s.oye[id + 'ace']; s.directo = q.g === P.g; Object.assign(s.P, { id: q.id, g: q.g, s: q.s }); partida(s); };
   const acepta = g => { const q = { id: nuevoId(), g, s: nuevoId() }; s.manda(id + 'ace', q); arranca(q); };
-  const pide = g => { if (suya) return acepta(g); mia = g; s.manda(id + 'pro', g); dos.className = ''; pinta(`<p class="espera">Esperando que ${esc(s.otro.n)} acepte</p>`); };
-  const menu = () => { dos.className = 'dos'; pinta('<button class="grande" id="rev">Revancha</button><button class="grande claro" id="cam">Otro juego</button>'); $('#rev').onclick = () => pide(P.g); $('#cam').onclick = () => { dos.className = 'tres'; pinta(EN_VIVO.map(g => `<button data-v="${g}">${JUEGO[g].nom}</button>`).join('')); $$('[data-v]', dos).forEach(b => b.onclick = () => pide(b.dataset.v)); }; };
+  const pide = g => { if (suya) return acepta(g); mia = g; s.manda(id + 'pro', g); if (!dos.isConnected) muestra(); dos.className = ''; dos.innerHTML = `<p class="espera">Esperando que ${esc(s.otro.n)} acepte</p>`; };
+  const menu = () => {
+    dos.innerHTML = '<button class="grande" id="rev">Revancha</button><button class="grande claro" id="cam">Otro juego</button>'; $('#rev', dos).onclick = () => pide(P.g);
+    $('#cam', dos).onclick = () => { const m = ver(rejilla('¿Cuál quieres?') + '<button class="enlace" id="vol">Volver al resultado</button>', { clase: 'pagina' }); $('#vol', m).onclick = () => { muestra(); menu(); }; $$('[data-g]', m).forEach(b => b.onclick = () => pide(b.dataset.g)); };
+  };
   const oye = (k, f) => { const e = s.ent.get(id + k); s.oye[id + k] = f; if (e !== undefined) { s.ent.delete(id + k); f(e); } };
+  s.reofrece = () => { if (mia) s.manda(id + 'pro', mia); };
   menu();
-  oye('pro', g => { if (!EN_VIVO.includes(g)) return; suya = g; if (mia) return s.rol === 0 ? acepta(mia) : undefined; dos.className = ''; pinta(`<p class="pide">${esc(s.otro.n)} quiere ${g === P.g ? 'la revancha' : 'jugar ' + JUEGO[g].nom}</p><button class="grande" id="si">Ya, vamos</button>`); $('#si').onclick = () => acepta(g); });
-  oye('ace', q => { if (EN_VIVO.includes(q?.g) && /^[a-z0-9]{8}$/.test(q.id)) arranca({ id: q.id, g: q.g, s: String(q.s).slice(0, 20) }); });
+  oye('pro', g => { if (!esJuego(g)) return; suya = g; if (mia) return rol === 0 ? acepta(mia) : undefined; if (!dos.isConnected) muestra(); dos.className = ''; dos.innerHTML = `<p class="pide">${esc(s.otro.n)} quiere ${g === P.g ? 'la revancha' : 'jugar ' + JUEGO[g].nom}</p><button class="grande" id="si">Ya, vamos</button>`; $('#si', dos).onclick = () => acepta(g); });
+  oye('ace', q => { if (parVale(q)) arranca({ id: q.id, g: q.g, s: q.s.slice(0, 20) }); });
 }
 
-// --- Los juegos en vivo ----------------------------------------------------------
+// --- Los tres frente a frente ------------------------------------------------------
 // Cada uno devuelve { pts:[anfitrión, invitado], uni, gana, det:[[a, texto, b, quién gana]] }. Los dos celulares calculan lo mismo.
 const tanteo = (x, p) => `<p class="marcadorcito">Tú <b>${p[x.rol]}</b> · ${esc(x.otro.n)} <b>${p[1 - x.rol]}</b></p>`;
-const orden = (x, mio, suyo) => x.rol ? [suyo, mio] : [mio, suyo];
 const quienGana = ([a, b]) => a === b ? -1 : a > b ? 0 : 1;
 // Botones con límite de tiempo: si no eliges, elige la suerte.
 const conReloj = (el, ms, elige) => { const t0 = Date.now(), b = $('#ba', el), t = setTimeout(elige, ms); b?.animate([{ width: '100%' }, { width: '0%' }], { duration: ms, fill: 'forwards' }); return () => { clearTimeout(t); b?.getAnimations().forEach(a => a.pause()); return Date.now() - t0; }; };
@@ -152,7 +208,7 @@ const VIVOS = {
       if (!malo) { x.sigo(); pon('¡YA!', R.c); await new Promise(requestAnimationFrame); ms = await toque(1500) || 1500; if (ms < 110) malo = 1; }
       x.sigo(); hecho = true; if (malo) ms = 1000; x.manda('t' + i, ms); pon(malo ? 'Caíste' : ms === 1500 ? 'Te dormiste' : ms + ' ms', malo || ms === 1500 ? 'mal' : 'bien'); nota.textContent = `Esperando a ${x.otro.n}…`;
       const v = lim(Math.trunc(+await suyo) || 1500, 1, 1500); x.sigo();
-      const [a, b] = orden(x, ms, v), g = a >= 1000 && b >= 1000 ? -1 : quienGana([-a, -b]), dice = n => n === 1500 ? 'Se durmió' : n === 1000 ? 'Cayó' : n + ' ms';
+      const [a, b] = orden(x.rol, ms, v), g = a >= 1000 && b >= 1000 ? -1 : quienGana([-a, -b]), dice = n => n === 1500 ? 'Se durmió' : n === 1000 ? 'Cayó' : n + ' ms';
       if (g >= 0) pts[g]++; suma[0] += a; suma[1] += b; det.push([dice(a), `ronda ${i + 1}`, dice(b), g]);
       $('.marcadorcito', el).outerHTML = tanteo(x, pts); nota.innerHTML = `<b>${g < 0 ? 'Nadie se la lleva.' : g === x.rol ? '¡Ronda tuya!' : `Ronda para ${esc(x.otro.n)}.`}</b> ${esc(x.otro.n)}: ${dice(v)}`; await espera(2100); x.sigo();
     }
@@ -187,7 +243,7 @@ const VIVOS = {
       const m = await new Promise(ok => { const para = conReloj(el, 6000, () => ok(Math.floor(Math.random() * 3))); $$('[data-k]', el).forEach(b => b.onclick = () => { para(); ok(+b.dataset.k); }); });
       x.sigo(); $$('[data-k]', el).forEach(b => { b.disabled = true; b.setAttribute('aria-pressed', +b.dataset.k === m); }); $('#ma', el).innerHTML = mano(m); $('#nota', el).textContent = `Esperando a ${x.otro.n}…`;
       const s = lim(Math.trunc(+await x.cambia('y' + i, m)) || 0, 0, 2); x.sigo();
-      const [a, b] = orden(x, m, s), g = a === b ? -1 : (a - b + 3) % 3 === 1 ? 0 : 1; if (g >= 0) { pts[g]++; det.push([MANOS[a], 'contra', MANOS[b], g]); }
+      const [a, b] = orden(x.rol, m, s), g = a === b ? -1 : (a - b + 3) % 3 === 1 ? 0 : 1; if (g >= 0) { pts[g]++; det.push([MANOS[a], 'contra', MANOS[b], g]); }
       $('#mb', el).innerHTML = mano(s); $('#tit', el).textContent = g < 0 ? '¡Po! Iguales' : g === x.rol ? '¡Po! Es tuya' : `¡Po! Para ${x.otro.n}`; $('.marcadorcito', el).outerHTML = tanteo(x, pts); $('#nota', el).textContent = `${MANOS[m]} contra ${MANOS[s].toLowerCase()}.`; await espera(1900); x.sigo();
     }
     return { pts, uni: 'Puntos', gana: quienGana(pts), det };

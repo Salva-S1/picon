@@ -3,18 +3,18 @@
 Juegos cortos para picarse entre dos a distancia, desde el celular. Se juega en https://salva-s1.github.io/picon/
 
 ## Cómo funciona
-1. Cada día toca un juego distinto, 14 días sin repetir (o se elige cualquiera). Dura un minuto o dos.
-2. Al acabar se elige el castigo del que pierde y se manda el reto por WhatsApp.
-3. La otra persona abre el link cuando pueda, juega lo mismo y devuelve el resultado. Queda en el marcador y en las deudas.
+Cada día toca un juego distinto, 14 días sin repetir (o se elige cualquiera). Hay dos formas de jugar los 14:
 
-Sin instalar, sin cuenta, sin costo: por turnos, **la partida viaja dentro del link** (detrás del `#`, que el navegador no manda a la web).
-El marcador se guarda en cada celular. Los dos juntos también pueden usar un solo celular.
+**Los dos a la vez.** El que invita abre una sala y manda el link; apenas entra el otro, juegan al mismo tiempo, cada uno en su celular.
+- Once juegos: cada uno juega lo suyo, el que acaba espera y el resultado sale para los dos. En los de trampa, los dos arman la suya a la vez y después las cambian.
+- ¡Al toque!, Penales y Yan ken po son frente a frente, jugada por jugada.
+- Al terminar piden la revancha u otro juego ahí mismo, sin otro link.
+- Lo que cada uno ya jugó queda en su celular: si cierra la página, vuelve con «Volver a la sala» y no lo repite (los frente a frente sí empiezan de nuevo).
+- Las jugadas pasan por **Supabase Realtime** (cuenta aparte, plan gratis). No hay tablas ni se guarda nada allá. La clave que se ve en `js/vivo.js` es la pública. Si el proyecto está en pausa por falta de uso, avisa que no conecta y queda lo de por turnos.
 
-## En vivo
-Tres juegos (¡Al toque!, Penales y Yan ken po) también se juegan **los dos a la vez**. El que invita abre una sala y manda el link; apenas entra el otro, arrancan.
-- Las jugadas pasan de un celular al otro por **Supabase Realtime** (cuenta aparte, plan gratis). No hay tablas ni se guarda nada. La clave que se ve en `js/vivo.js` es la pública.
-- Si se corta la señal, se reconecta solo y repide lo que faltó. Si uno cierra la página, vuelve con «Volver a la sala en vivo» y esa partida empieza de nuevo.
-- Si el proyecto de Supabase está en pausa por falta de uso, avisa que no conecta; lo de por turnos sigue funcionando.
+**Por turnos.** Juega uno, manda el reto por WhatsApp y el otro juega cuando pueda y devuelve el resultado. Acá **la partida viaja dentro del link** (detrás del `#`, que el navegador no manda a la web).
+
+Sin instalar, sin cuenta y sin costo. El marcador y las deudas se guardan en cada celular. Los dos juntos también pueden usar un solo celular.
 
 ## Reglas de estilo
 - Para gente joven: divertido y con pique, nada de «quién quiere más a quién».
@@ -26,11 +26,12 @@ Tres juegos (¡Al toque!, Penales y Yan ken po) también se juegan **los dos a l
 | Archivo | Qué hay |
 |---|---|
 | `js/juegos.js` y `js/mas-juegos.js` | Los 14 juegos, cada uno una pieza suelta: 7 de malicia y 7 de habilidad. Para añadir otro: copiar uno y ponerlo en `CICLO` (en `app.js`) |
-| `js/vivo.js` | El modo en vivo: la conexión, la sala y los 3 juegos |
+| `js/vivo.js` | Los dos a la vez: la conexión, la sala y los 3 frente a frente |
 | `js/app.js` | Pantallas, turnos, marcador, deudas y la lista de `CASTIGOS` |
 | `js/util.js` | Azar repetible, el link y las máscaras |
 | `js/figuras.js` | Dibujos de Copia bamba |
 | `pruebas/probar_vivo.py` | Dos celulares simulados jugando a la vez: partidas, cortes, recargas y colados |
+| `pruebas/jugadas.py` | Las jugadas simuladas de cada juego |
 | `pruebas/probar.py` | Juega partidas completas con dos celulares simulados |
 
 ## Límites conocidos
@@ -38,3 +39,4 @@ Tres juegos (¡Al toque!, Penales y Yan ken po) también se juegan **los dos a l
 - Repetir una prueba antes de mandarla se puede, pero la app ampaya.
 - Si se borran los datos del navegador se pierde el marcador; se recupera en parte con el siguiente resultado que llegue.
 - «Volver a mandar» y las deudas pagadas son de cada celular: no se avisa al otro.
+- Al subir cambios, aumentar el número `?v=` en `index.html` para que los celulares no mezclen archivos viejos y nuevos.

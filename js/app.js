@@ -79,15 +79,22 @@ function inicio() {
   const m = ver(`<section class="cartel">${ring(yo?.m ?? 0, r?.m ?? (yo?.m === 1 ? 0 : 1))}
       ${r ? `<p class="tanteo"><span>${esc(yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}</span></p>` : ''}</section>
     <section class="hoy"><p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p>
-      <button class="grande" id="ir">${hecho ? 'Jugar otro' : 'Jugar'}</button>${CASA ? `<button class="grande claro" id="vivo">${salaFresca() ? 'Volver a la sala en vivo' : 'Jugar en vivo'}</button>` : ''}
+      <button class="grande" id="ir">${hecho ? 'Jugar otro' : 'Jugar'}</button>${CASA && salaFresca() ? '<button class="grande claro" id="vuelve">Volver a la sala</button>' : ''}
       ${p ? `<button class="enlace" id="otra">${p.P.p[1] ? esc(p.P.p[1].n) : 'Tu rival'} todavía no juega ${JUEGO[p.P.g].nom}. Mandar otra vez</button>` : `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>`}</section>`, { nav: 'inicio', clase: 'inicio' });
-  if (CASA) $('#vivo', m).onclick = () => salaFresca() ? vuelveSala() : listaVivo();
-  $('#ir', m).onclick = () => hecho ? lista() : reta(J.id, 'd' + hoy());
+  if ($('#vuelve', m)) $('#vuelve', m).onclick = vuelveSala;
+  $('#ir', m).onclick = () => hecho ? lista() : modo(J.id, 'd' + hoy());
   if (p) $('#otra', m).onclick = () => enviar(p.P, p.t, p.rol);
 }
+const rejilla = t => `<h1 class="titulo">${t}</h1><div class="lista">${[['De malicia', true], ['De habilidad', false]].map(([t, si]) => `<div><h2>${t}</h2>${JUEGOS.filter(j => DE_MALICIA.includes(j.id) === si).map(j => `<button data-g="${j.id}"><svg viewBox="0 0 64 64" aria-hidden="true">${j.icono}</svg><b>${j.nom}</b></button>`).join('')}</div>`).join('')}</div>`;
 function lista() {
-  const m = ver(`<h1 class="titulo">¿A qué jugamos?</h1><div class="lista">${[['De malicia', true], ['De habilidad', false]].map(([t, si]) => `<div><h2>${t}</h2>${JUEGOS.filter(j => DE_MALICIA.includes(j.id) === si).map(j => `<button data-g="${j.id}"><svg viewBox="0 0 64 64" aria-hidden="true">${j.icono}</svg><b>${j.nom}</b></button>`).join('')}</div>`).join('')}</div>`, { nav: 'lista', clase: 'pagina' });
-  $$('[data-g]', m).forEach(b => b.onclick = () => reta(b.dataset.g, nuevoId()));
+  const m = ver(rejilla('¿A qué jugamos?'), { nav: 'lista', clase: 'pagina' });
+  $$('[data-g]', m).forEach(b => b.onclick = () => modo(b.dataset.g, nuevoId()));
+}
+// ¿Están los dos ahorita? Entonces juegan a la vez. Si no, por turnos con links.
+function modo(g, s) {
+  if (!CASA) return reta(g, s);
+  const J = JUEGO[g], m = ver(`<div class="reglas"><svg viewBox="0 0 64 64" aria-hidden="true">${J.icono}</svg><h1>${J.nom}</h1><p>${J.lema}</p><div class="modos"><button id="vivo"><b>Los dos a la vez</b>Le mandas el link y juegan al mismo tiempo. El resultado les sale a los dos.</button><button id="turnos"><b>Por turnos</b>Si ahorita no puede. Juegas tú y el otro juega cuando quiera.</button></div></div>`, { clase: 'pagina' });
+  $('#vivo', m).onclick = () => abreVivo(g, s); $('#turnos', m).onclick = () => reta(g, s);
 }
 function marcador() {
   const rs = Object.values(S.riv).sort((a, b) => b.ts - a.ts), ds = Object.values(S.duelos).filter(d => d.est === 'hecho').sort((a, b) => b.ts - a.ts);
