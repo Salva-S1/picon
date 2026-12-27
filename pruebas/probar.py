@@ -4,7 +4,7 @@
      frente:dudo,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
@@ -150,15 +150,26 @@ with sync_playwright() as pw:
             for p in (A, B): p.goto('about:blank')
             for p in (A, B): p.goto(URL)
             juntos(A, B); assert [p.locator('#deudas').inner_text() for p in (A, B)] == ['1', '1']; print('si se van sin cerrar, a las 6 horas queda cerrado: OK')
+        elif QUE == 'cara':   # cambiar de personaje en las reglas, en pleno juego, en el resultado y en la sala
+            ve = lambda p, sel: p.evaluate("s=>[...document.querySelectorAll(s)].map(e=>+e.dataset.m)", sel)
+            def cambia(p, q, abre, m, sel):
+                p.click(abre); assert p.locator(f'#hoja button[data-m="{q.evaluate("S.yo.m")}"]').is_disabled(); p.click(f'#hoja button[data-m="{m}"]'); assert p.evaluate('S.yo.m') == m and p.locator('#hoja').is_hidden()
+                q.wait_for_function("m=>sala.otro.m===m", arg=m, timeout=5000); p.wait_for_timeout(500)
+                for x in (p, q): assert m in ve(x, sel), (abre, ve(x, sel))
+            cambia(A, B, '.mia .tirale', 5, '.arranque .mascara'); foto(B, 'cara-reglas'); [p.click('#ok') for p in (A, B)]; [p.wait_for_selector('.jugando .mano', timeout=9000) for p in (A, B)]
+            A.click('#vsyo'); foto(A, 'cara-juego'); A.click('#hc'); cambia(B, A, '#vsyo', 7, '.choque .mascara'); foto(A, 'cara-enjuego'); print('en las reglas y en pleno juego: OK'); robots(); acaba(); robots(False); cuenta()
+            for p in (A, B): assert ve(p, '.fin .mascara') and set(ve(p, '.fin .mascara')) == {5, 7}
+            foto(B, 'cara-fin'); cambia(B, A, '.mia .tirale', 3, '.fin .mascara'); cambia(A, B, '#vsyo', 0, '#vs .mascara'); [p.click('#salir') for p in (A, B)]; juntos(A, B); cambia(A, B, '#cara', 8, '.cara'); cambia(B, A, '#yo', 1, '.cara'); foto(A, 'cara-sala')
+            A.evaluate("cambiaCara(2)"); B.evaluate("cambiaCara(2)"); A.wait_for_timeout(1500); a, b = [p.evaluate('[S.yo.m,sala.otro.m]') for p in (A, B)]; assert a == b[::-1] and a[0] != a[1], (a, b); print('en el resultado, en la sala y los dos el mismo a la vez: OK'); [p.reload() for p in (A, B)]; juntos(A, B); assert [A.evaluate('S.yo.m'), B.evaluate('S.yo.m')] == [a[0], b[0]]; print('se queda guardado: OK')
         elif QUE == 'usuario':
-            robots(); acaba(); robots(False); c = cuenta(); [p.click('#salir') for p in (A, B)]; juntos(A, B); foto(A, 'pique-sala'); A.click('#yo'); foto(A, 'usuario'); mia = re.search(r'http\S+', urllib.parse.unquote(A.locator('#wa').get_attribute('href').split('text=')[1])).group(0); A.click('#marca'); B.click('#yo'); B.click('#cop')
+            robots(); acaba(); robots(False); c = cuenta(); [p.click('#salir') for p in (A, B)]; juntos(A, B); foto(A, 'pique-sala'); A.click('#yo'); foto(A, 'cara-hoja'); A.click('#hu'); foto(A, 'usuario'); mia = re.search(r'http\S+', urllib.parse.unquote(A.locator('#wa').get_attribute('href').split('text=')[1])).group(0); A.click('#marca'); B.click('#yo'); B.click('#hu'); B.click('#cop')
             de_leo = B.evaluate('linkSala(true)'); invita = A.evaluate('linkSala()'); B.close()
             C = movil('C', True); C.goto(de_leo); juntos(C); assert C.evaluate('S.yo.n') == 'Leo <b>'; C.wait_for_function("S.riv[S.sala.con].g+S.riv[S.sala.con].p===1", timeout=6000); foto(C, 'usuario-entrada'); print('celular nuevo con su entrada: entra como Leo y recupera la cuenta: OK')
             D = movil('D', True); D.goto(invita); foto(D, 'usuario-quien'); assert 'Quién eres' in D.inner_text('main'); D.click('[data-q="1"]'); C.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); foto(C, 'usuario-repetido'); juntos(D); print('el link pregunta quién eres, y el usuario queda en un solo celular: OK')
             C.click('#ok'); D.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); juntos(C, A); print('«Seguir acá» lo recupera: OK'); C.close()
             E = movil('E', True); E.goto(url); foto(E, 'usuario-primer-link'); assert 'Ana te espera' in E.inner_text('main'); A.wait_for_function('!conectado()', timeout=15000); E.click('#ir'); perfil(E, 'Leito', 2); E.wait_for_function("document.body.textContent.includes('¿Eres Leo')", timeout=9000); foto(E, 'usuario-erestu'); E.click('#si'); juntos(E, A); E.wait_for_function("S.yo.n==='Leo <b>'&&S.riv[S.sala.con].g+S.riv[S.sala.con].p===1", timeout=9000)
             assert A.evaluate("Object.keys(S.riv).length") == 1 and A.inner_text('.tanteo').count('Leo'); print('celular en blanco con el primer link: lo reconocen y recupera todo: OK')
-            E.click('#yo'); E.click('#cam'); foto(E, 'usuario-cambia'); perfil(E, 'Leonidas', 3); A.wait_for_function("document.querySelector('.tanteo')?.textContent.includes('Leonidas')", timeout=6000); print('cambia de nombre y el otro lo ve: OK')
+            E.click('#yo'); E.click('#hu'); E.click('#cam'); foto(E, 'usuario-cambia'); perfil(E, 'Leonidas', 3); A.wait_for_function("document.querySelector('.tanteo')?.textContent.includes('Leonidas')", timeout=6000); print('cambia de nombre y el otro lo ve: OK')
             F = movil('F', False); F.goto(mia); juntos(F); print('entrada de Ana en otro celular: OK')
         elif QUE == 'marcador':
             robots(); acaba(); robots(False); [p.click('#salir') for p in (A, B)]; juntos(A, B); [p.click('nav [data-v=marcador]') for p in (A, B)]; foto(B, 'marcador-B')

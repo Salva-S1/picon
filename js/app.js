@@ -78,9 +78,13 @@ function ver(html, { nav = '', clase = '' } = {}) {
   const m = $('main'); m.className = clase; m.innerHTML = html; m.scrollTop = 0;
   $('nav').hidden = !nav || !S.yo; $('nav [data-v=lista]').disabled = !conectado();
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === nav ? 'page' : 'false'));
-  $('#deudas').textContent = deudas().length || ''; $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; const yo = $('#yo'); yo.hidden = !nav || !S.yo; if (S.yo) yo.innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`;
+  $('#deudas').textContent = deudas().length || ''; $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; $('#yo').hidden = !nav || !S.yo; pintaYo(); if (clase === 'jugando') { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; }
   return m;
 }
+const pintaYo = () => { if (S.yo) $('#yo').innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`; };
+// Tu propia cara, con el botoncito para cambiarla.
+const CAMBIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5M20 13a8 8 0 0 1-14 5l-2-2M4 21v-5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function tuCara(d) { d.classList.add('mia'); d.insertAdjacentHTML('beforeend', `<button class="tirale" aria-label="Cambiar de personaje">${CAMBIO}</button>`); d.onclick = hojaCaras; }
 const elRival = () => S.riv[S.sala?.con];
 const tanteo = r => r.fuera ? '' : `<p class="tanteo"><span>${esc(S.yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}<small class="conectado" ${conectado() ? '' : 'hidden'}>conectado</small></span></p>`;
 const portada = (r, abajo, quieta) => { const yo = S.yo, m = ver(`<section class="cartel">${ring(yo?.m ?? (r?.m === 0 ? 1 : 0), r?.m ?? (yo?.m === 1 ? 0 : 1))}${r ? tanteo(r) : ''}</section><section class="hoy">${abajo}</section>`, { nav: 'sala', clase: 'inicio' + (quieta === true ? ' quieta' : '') }); peleaEnPortada(m); return m; };
@@ -90,12 +94,13 @@ function vistaSala(quieta) {
   cierraViejos(); if (!S.sala) return sinSala();
   conectaSala(); const si = sala.pintado = conectado(), r = elRival(), url = linkSala(), pq = r && piqueCon(S.sala.con);
   if (si && pq) { // ya están en un pique: cómo va, qué hay en juego y a seguir
-    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button></div>`, quieta); if (quieta === true) $$('.tanteo b', m).forEach(salta);
+    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button></div><button class="enlace" id="cara">Cambiar de personaje</button>`, quieta); $('#cara', m).onclick = hojaCaras; if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = lista; return botonTerminar($('.dos', m));
   }
   if (si) {
     const J = juegoDe(), man = new Date(); man.setDate(man.getDate() + 1); const hecho = Object.values(S.duelos).some(d => d.P.s === 'd' + hoy() && d.P.g === J.id);
-    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>` : '<button class="enlace" id="otro">Elegir otro juego</button>'}`, quieta);
+    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>` : '<div class="juntos"><button class="enlace" id="otro">Elegir otro juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>'}`, quieta);
+    if ($('#cara', m)) $('#cara', m).onclick = hojaCaras;
     if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = () => hecho ? lista() : castigo(J.id, 'd' + hoy()); if (!hecho) $('#otro', m).onclick = lista; return;
   }
@@ -139,7 +144,7 @@ const noSoy = () => { const r = elRival(), cod = S.sala?.cod; cierraSala(); if (
 function miUsuario() {
   const yo = S.yo, m = ver(`<div class="reglas">${mascara(yo.m, 'gana', 'grande-m')}<h1>Eres ${esc(yo.n)}</h1><p>${S.sala ? 'Este celular ya te conoce. Guarda tu entrada por si lo cambias o se borra: es un link solo tuyo, y con él entras como tú.' : 'Este celular ya te conoce. Cuando tengas una sala vas a poder guardar tu entrada.'}</p>${S.sala ? `<a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`🥊 Mi entrada a Picón (es solo para mí, soy ${yo.n}):\n${linkSala(true)}`)}">Mandármela por WhatsApp</a>` : ''}<button class="grande claro" id="cam">Cambiar nombre o personaje</button><div class="juntos">${S.sala ? '<button class="enlace" id="cop">Copiar mi entrada</button>' : ''}<button class="enlace" id="no">No soy ${esc(yo.n)}</button></div></div>`, { clase: 'pagina' });
   if (S.sala) $('#cop', m).onclick = e => copia(e.target, linkSala(true), linkSala(true));
-  $('#cam', m).onclick = () => perfil(p => { Object.assign(S.yo, { n: p.n, m: p.m }); guarda(); sala?.hola(); vistaSala(); }, yo); $('#no', m).onclick = noSoy;
+  $('#cam', m).onclick = () => perfil(p => { cambiaCara(p.m, p.n); vistaSala(); }, yo); $('#no', m).onclick = noSoy;
 }
 async function copia(b, todo, url) { try { await navigator.clipboard.writeText(todo); b.textContent = 'Copiado'; } catch { b.parentNode.insertAdjacentHTML('afterend', `<input readonly aria-label="Link" value="${esc(url)}">`); b.parentNode.nextSibling.select(); } }
 
@@ -227,7 +232,8 @@ function arranca() {
   vistaSala();
 }
 $$('nav button').forEach(b => b.onclick = () => ({ sala: vistaSala, lista, marcador })[b.dataset.v]());
-$('#yo').onclick = miUsuario;
+$('#yo').onclick = hojaCaras; $('#vs').onclick = e => { if (e.target.closest('#vsyo')) hojaCaras(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#hc')?.click(); });
 $('#salir').onclick = $('#marca').onclick = () => { if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
 addEventListener('hashchange', arranca);
 arranca();

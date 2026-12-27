@@ -93,3 +93,6 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.deudas li{display:fl
 .castigos button{padding-block:5px;min-height:44px}
 .fin:has(#acaba){gap:6px}.fin:has(#acaba) .pena{padding-block:8px}.fin:has(#acaba) .esquinas .mascara{width:clamp(56px,11dvh,96px)}.fin:has(#acaba) h1{font-size:clamp(32px,9vw,44px)}.fin #acaba{min-height:36px}
 .mascaras button{padding:10px 4px 5px;font-size:14px;line-height:1.15}.mascaras .mascara{width:auto;height:clamp(58px,11.5dvh,92px)}
+#vsyo{pointer-events:auto;position:relative;line-height:0}#vsyo::before{content:"";position:absolute;inset:-6px -8px}
+.mia{cursor:pointer}.esquinas>div:first-child .tirale{right:auto;left:4px}.tirale svg[viewBox="0 0 24 24"]{width:23px}
+#hoja{position:fixed;inset:0;z-index:40;background:#0008;display:grid;align-items:end;justify-items:center}#hoja>div{background:var(--suelo);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 18px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:subehoja .26s cubic-bezier(.2,1.3,.4,1)}@keyframes subehoja{from{translate:0 60%}}#hoja h2{font-size:27px}#hoja .mascaras button:disabled{opacity:.4}#hoja .mascaras .mascara{height:clamp(52px,10dvh,84px)}

@@ -67,15 +67,13 @@ class Sala {
       if (!/^[\w:-]{4,24}$/.test(p.de) || typeof p.n !== 'string' || !mascaraVale(p.m)) return;
       if (this.otro && this.otro.u !== p.de) { this.sigue = null; this.corrida = null; this.P = null; S.sala.P = null; } // entró otra persona
       if (p.ses !== this.otroSes) { if (this.otroSes) this.limpia(); this.otroSes = p.ses; }
-      this.otro = { u: p.de, n: p.n.slice(0, 14) || 'Rival', m: p.m }; this.rol = S.yo.u < p.de ? 0 : 1;
-      if (this.rol && p.m === S.yo.m) { S.yo.m = (p.m + 1) % MASCARAS.length; pista(`Ese personaje ya lo tiene ${this.otro.n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); }
-      const era = S.riv[S.sala.con]; if (era && S.sala.con !== p.de && era.g + era.p + era.e) this.antes = [S.sala.con, era.n, era.m]; // en esta sala jugaba otro usuario: ¿será la misma persona?
-      const cambio = this.listo && (S.riv[p.de]?.n !== this.otro.n || S.riv[p.de]?.m !== p.m);
+      const era = this.otro?.u === p.de ? { ...this.otro } : null; this.otro = Object.assign(era ? this.otro : {}, { u: p.de, n: p.n.slice(0, 14) || 'Rival', m: p.m }); this.rol = S.yo.u < p.de ? 0 : 1;
+      this.sinRepetir(); const con = S.riv[S.sala.con]; if (con && S.sala.con !== p.de && con.g + con.p + con.e) this.antes = [S.sala.con, con.n, con.m]; // en esta sala jugaba otro usuario: ¿será la misma persona?
       S.riv[p.de] = { g: 0, p: 0, e: 0, ...S.riv[p.de], n: this.otro.n, m: p.m, cod: this.cod, ts: Date.now() }; S.sala.con = p.de; guarda();
       this.ultimo = Date.now(); const meTiene = p.te === this.ses;
       if (!meTiene || !this.listo) this.hola();
       if (meTiene && !this.listo) { this.listo = true; senal(''); this.alListo(); }
-      if (cambio && vista === 'sala') vistaSala(true);
+      if (era && (era.m !== p.m || era.n !== this.otro.n)) otraCara(era.m, p.m);
       if (Array.isArray(p.co) && !S.sala.nuevo && !this.preguntado && S.yo.u !== p.co[0]) { const c = gente([p.co])[0]; if (c) { this.preguntado = true; eresTu(c); } }
       return;
     }
@@ -90,6 +88,8 @@ class Sala {
     else if (p.t === 'sigo') { if (p.va) this.alVa(p.va); const f = []; for (let i = 0; i < Math.min(p.n, 2000) && f.length < 40; i++) if (!this.vis.has(i)) f.push(i); if (f.length) this.envia({ t: 'falta', l: f }); }
     else if (p.t === 'falta' && Array.isArray(p.l)) p.l.slice(0, 40).forEach(i => this.sal[i] && this.envia(this.sal[i]));
   }
+  // Los dos con el mismo personaje no se puede: cede siempre el mismo lado.
+  sinRepetir() { if (this.rol && this.otro.m === S.yo.m) { cambiaCara((S.yo.m + 1) % MASCARAS.length); pista(`Ese personaje ya lo tiene ${this.otro.n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); } }
   // Marcador en vivo: lo que el otro va haciendo llega al momento.
   alVa(x, g) {
     if (!x || typeof x.k !== 'string' || typeof x.v !== 'string') return; const nuevo = { v: x.v.slice(0, 9), y: lim(Math.trunc(+x.y) || 0, 0, 999) }, antes = this.vas[x.k]; if (antes?.v === nuevo.v && antes?.y === nuevo.y) return;
@@ -102,6 +102,7 @@ class Sala {
 function conectaSala() {
   if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new Sala(S.sala.cod);
   s.oye.est = recibeEstado; oyeCierre(s);
+  s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} ahora es ${MASCARAS[o.m].n}`, 2600); };
   s.oye.jue = q => { if (!parVale(q) || !Number.isInteger(q.n)) return; const n = S.sala.n || 0; if (q.n < n || q.n === n && s.rol === 0) return; const igual = s.P && !s.fin && s.P.g === q.g; S.sala.n = q.n;
     if (s.fin && $('.fin')) return s.invita(q); if (!igual) { vibra(120); pista(`${s.otro.n} eligió ${JUEGO[q.g].nom}`, 2600); } empieza(q, igual && s.dije); };
   s.oye.non = q => { if (!Number.isInteger(q?.n) || q.n <= (S.sala.n || 0)) return; S.sala.n = q.n; if (!s.P || s.fin) return; suelta(); vistaSala(); pista(q.jugando ? `${s.otro.n} arrugó` : `${s.otro.n} quiere otro juego`, 3500); };
@@ -128,9 +129,27 @@ function empieza(q, directo) { const s = sala; s.P = nuevoP(q); s.fin = null; s.
 function propone(g, c, semilla, directo) { if (!conectado()) return vistaSala(); const u = sala.otro.u, pq = piqueCon(u) || abrePique(nuevoId(), c, u), q = { id: nuevoId(), g, s: semilla || nuevoId(), c: pq.c, q: pq.id, n: (S.sala.n || 0) + 1 }; S.sala.n = q.n; sala.manda('jue', q); empieza(q, directo); }
 function abandona() { const s = sala, jugando = !!$('.jugando'); S.sala.n = (S.sala.n || 0) + 1; s.manda('non', { n: S.sala.n, jugando }); suelta(); pista(''); vistaSala(); }
 
+// --- Cambiar de personaje, en cualquier momento ----------------------------------------
+// Solo se redibujan las caras que están a la vista: la partida sigue como estaba.
+function otraCara(de, a) {
+  if (vista === 'sala') return vistaSala(true); if (vista === 'marcador') return marcador(true);
+  $$(`main .per${de}, #vs .per${de}`).forEach(p => { if (p.closest('.mascaras')) return; const d = p.closest('[data-m]'); let g = [...p.classList].find(c => c.startsWith('g-')).slice(2); if (d?.eraCara != null) { clearTimeout(d.finDolor); g = d.eraCara.match(/ g-(\w+)/)?.[1] || 'normal'; d.eraCara = null; } p.outerHTML = cara(a, g); if (d) { d.dataset.m = a; anima(d, [{ scale: '.2 1.5', rotate: '-30deg' }, { scale: '1.4 .7', rotate: '12deg' }, { scale: 1, rotate: '0deg' }], { duration: 420 }); } });
+}
+function cambiaCara(m, n = S.yo.n) {
+  const de = S.yo.m; S.yo.m = m; S.yo.n = n; guarda(); if (sala?.listo) sala.manda('cara', [n, m]); otraCara(de, m); pintaYo();
+}
+// La hoja de abajo con los nueve. No toca la pantalla del juego.
+function hojaCaras() {
+  const h = $('#hoja'), suya = sala?.otro?.m ?? -1; h.innerHTML = `<div role="dialog" aria-label="Cambiar de personaje"><h2>¿Quién quieres ser?</h2><div class="mascaras">${MASCARAS.map((x, i) => `<button data-m="${i}" aria-pressed="${i === S.yo.m}" ${i === suya ? 'disabled' : ''}>${mascara(i)}<span>${i === suya ? esc(sala.otro.n) : x.n}</span></button>`).join('')}</div><div class="juntos"><button class="enlace" id="hu">Mi usuario</button><button class="enlace" id="hc">Cerrar</button></div></div>`; h.hidden = false;
+  if (S.sala?.P && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
+  h.onclick = e => { if (e.target === h) cierra(); }; $('#hc', h).onclick = cierra; $('#hu', h).onclick = () => { cierra(); miUsuario(); };
+  $$('button[data-m]', h).forEach(b => b.onclick = () => { const m = +b.dataset.m; cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); });
+  $('[aria-pressed=true]', h).focus({ preventScroll: true });
+}
+
 // --- Marcador en vivo, arriba de la pantalla ---------------------------------------
 function marcaVs(s, a, b, ga = '', gb = '') {
-  const v = $('#vs'); if (v.hidden || v.dataset.p !== (s.P?.id || 'total')) { v.hidden = false; v.dataset.p = s.P?.id || 'total'; v.innerHTML = `${mascara(S.yo.m)}<b></b><i></i><b></b>${mascara(s.otro.m)}`; anima(v, [{ translate: '0 -46px' }, { translate: '0 4px' }, { translate: '0 0' }], { duration: 380 }); }
+  const v = $('#vs'); if (v.hidden || v.dataset.p !== (s.P?.id || 'total')) { v.hidden = false; v.dataset.p = s.P?.id || 'total'; v.innerHTML = `<button id="vsyo" aria-label="Cambiar de personaje">${mascara(S.yo.m)}</button><b></b><i></i><b></b>${mascara(s.otro.m)}`; anima(v, [{ translate: '0 -46px' }, { translate: '0 4px' }, { translate: '0 0' }], { duration: 380 }); }
   const n = $$('b', v), c = $$('.mascara', v); v.setAttribute('aria-label', `Tú ${a}, ${s.otro.n} ${b}`);
   [[a, ga, S.yo.m, b], [b, gb, s.otro.m, a]].forEach(([x, g, m, y], i) => {
     if (n[i].textContent !== String(x)) { const era = n[i].textContent; n[i].textContent = x; if (era) salta(n[i]); }
@@ -161,7 +180,7 @@ async function partida(s) {
   try {
     const vuelvo = !frente && 'ini' in mem.dicho;
     let m = ver(`<div class="reglas arranque"><div class="esquinas">${P.p.map(q => `<div>${mascara(q.m)}<span>${esc(q.n)}</span></div>`).join('')}</div><h1>${J.nom}</h1><p class="pena">El que pierda el pique: <b>${esc(P.c)}</b></p><div id="c">${vuelvo || directo ? '' : `<ol>${J.reglas.map(x => `<li>${x}</li>`).join('')}</ol><button class="grande" id="ok">Ya, vamos</button>`}</div></div>`, { clase: 'pagina' });
-    const c = $('#c', m);
+    tuCara($$('.esquinas>div', m)[rol]); const c = $('#c', m);
     if (!vuelvo) { if (!directo) await new Promise(ok => { $('#ok', m).onclick = ok; }); sigo(); s.dije = true; dice('ini', frente ? mem.salio || 0 : 0); }
     c.innerHTML = `<p class="espera">Falta ${esc(s.otro.n)}</p>`;
     const salio = await s.recibe(id + 'ini'); sigo(); if (frente) P.i = orden(rol, mem.salio || 0, lim(Math.trunc(+salio) || 0, 0, 99));
@@ -201,7 +220,7 @@ function cierraPartida(s, t) {
   let tirados = 0; s.mira = null; s.va = null; const pq = () => S.piques[P.q]?.pts || [0, 0], era = [...pq()];
   // En el resultado, arriba va cómo está el pique; y si le tocas la cara al otro, le cae algo.
   const total = () => { if (sala === s && s.fin === id && $('.fin')) marcaVs(s, ...pq()); };
-  const muestra = () => { final(P, t, rol); dos = $('.fin .dos'); const c = $$('.fin .esquinas>div')[1 - rol]; c.classList.add('blanco'); c.insertAdjacentHTML('beforeend', `<button class="tirale" aria-label="Tirarle algo a ${esc(s.otro.n)}">${cosa(0)}</button>`); let ultimo = 0; c.onclick = () => { if (tirados > 25 || Date.now() - ultimo < 450) return; ultimo = Date.now(); tirados++; const k = Math.floor(Math.random() * COSAS.length); s.envia({ t: 'tira', k }); lanza(k, $('.tirale', c), $('.mascara', c), 54); }; total(); };
+  const muestra = () => { final(P, t, rol); dos = $('.fin .dos'); const [c, mia] = [1 - rol, rol].map(i => $$('.fin .esquinas>div')[i]); tuCara(mia); c.classList.add('blanco'); c.insertAdjacentHTML('beforeend', `<button class="tirale" aria-label="Tirarle algo a ${esc(s.otro.n)}">${cosa(0)}</button>`); let ultimo = 0; c.onclick = () => { if (tirados > 25 || Date.now() - ultimo < 450) return; ultimo = Date.now(); tirados++; const k = Math.floor(Math.random() * COSAS.length); s.envia({ t: 'tira', k }); lanza(k, $('.tirale', c), $('.mascara', c), 54); }; total(); };
   muestra(); marcaVs(s, ...era); setTimeout(total, 1100); S.sala.P = P; guarda();
   // Con los dos ya en el resultado, comparan todo por si a uno le faltaba algo.
   s.manda(id + 'k', estado()); s.recibe(id + 'k').then(k => { recibeEstado(k); setTimeout(total, 1200); }).catch(() => {});
