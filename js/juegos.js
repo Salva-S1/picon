@@ -42,7 +42,7 @@ const JUEGOS = [
         fuera = true;
         bombas.forEach(i => $(`[data-i="${i}"]`, el).classList.add('bomba'));
         $('#aviso', el).textContent = boom ? `«${grito}»` : `Te llevas ${suma()}. Asu, mira dónde estaban.`;
-        if (boom) { $('#van', el).textContent = '¡FUISTE!'; el.classList.add('tiembla'); vibra(300); golpe($('.pisada', el), '¡PUM!', { tam: 230, color: '#FF7A6E', ms: 1100 }); confeti(['#1A1210', '#D92B26', '#FFC62B'], 60, centro($('.pisada', el))); avance('¡Pum!', 'mal'); }
+        if (boom) { $('#van', el).textContent = '¡FUISTE!'; vibra([260, 60, 160]); golpe($('.pisada', el), '¡PUM!', { tam: 330, color: '#FF7A6E', ms: 1200, fuerza: 1.5 }); destello(); confeti(['#1A1210', '#D92B26', '#FFC62B'], 70, centro($('.pisada', el))); $$('.casilla', el).forEach(q => { const [x, y] = centro($('.pisada', el)), [a, b] = centro(q), l = Math.hypot(a - x, b - y) || 1, z = 1900 / (l + 40); anima(q, [{ translate: '0 0' }, { translate: `${(a - x) / l * z}px ${(b - y) / l * z}px`, rotate: `${(a - x) / 6}deg`, offset: .18 }, { translate: `${(a - x) / l * -6}px ${(b - y) / l * -6}px`, offset: .6 }, { translate: '0 0' }], { duration: 480 }); }); avance('¡Pum!', 'mal'); }
         const b = $('#ok', el); b.disabled = false; b.textContent = 'Seguir'; b.onclick = () => fin([n, boom ? 1 : 0]);
       };
       $$('.casilla', el).forEach(b => b.onclick = () => {
@@ -82,7 +82,7 @@ const JUEGOS = [
           };
           const para = () => {
             cancelAnimationFrame(cuadro); fin_ = Math.round(performance.now() - ini); res.push(lim(fin_, 0, 20000));
-            const e = fin_ - metas[i], tot = res.reduce((a, x, k) => a + Math.abs(x - metas[k]), 0); avance((tot / 1000).toFixed(2) + ' s', Math.abs(e) < 250 ? 'bien' : 'mal'); if (Math.abs(e) < 60) { golpe(t, '¡JUSTITO!', { tam: 200 }); confeti(['#FFC62B', '#FFF6E0', '#D92B26'], 40, centro(t)); } else salta(t); t.textContent = (fin_ / 1000).toFixed(2);
+            const e = fin_ - metas[i], tot = res.reduce((a, x, k) => a + Math.abs(x - metas[k]), 0); avance((tot / 1000).toFixed(2) + ' s', Math.abs(e) < 250 ? 'bien' : 'mal'); if (Math.abs(e) < 60) { golpe(t, '¡JUSTITO!', { tam: 230 }); vibra([30, 20, 80]); confeti(['#FFC62B', '#FFF6E0', '#D92B26'], 40, centro(t)); } else salta(t); t.textContent = (fin_ / 1000).toFixed(2);
             $('#nota', el).textContent = Math.abs(e) < 60 ? '¡Justito!' : `${e > 0 ? 'Te pasaste por' : 'Te faltó'} ${seg(Math.abs(e))}`;
             b.textContent = i < 2 ? 'Siguiente' : 'Listo'; b.disabled = true;
             setTimeout(() => { b.disabled = false; pulsa(b, sigue); }, 500);
@@ -134,7 +134,7 @@ const JUEGOS = [
           j.push(cree ? 1 : 0); const verdad = real[i] === dice[i], c = $('#c', el);
           c.textContent = real[i]; c.classList.remove('tapada');
           if (cree) suyos += dice[i]; else if (verdad) suyos += dice[i] + 3; else mios += dice[i];
-          const ampay = !cree && !verdad; avance(mios, ampay ? 'bien' : 'mal', suyos); if (ampay) golpe(c, '¡AMPAY!', { tam: 190 }); else if (cree && !verdad) { golpe(c, '¡FLORO!', { tam: 180, color: '#FF7A6E' }); sacude($('.mesa', el)); }
+          const ampay = !cree && !verdad; avance(mios, ampay ? 'bien' : 'mal', suyos); const suCara = $('.mesa .mascara', el); if (ampay) { golpe(c, '¡AMPAY!', { tam: 230 }); dolor(suCara, rival.m, 1100); aplasta(suCara, 560); vibra([40, 30, 120]); } else if (cree && !verdad) { golpe(c, '¡FLORO!', { tam: 220, color: '#FF7A6E' }); salta(suCara); vibra(160); }
           $('#nota', el).textContent = cree ? (verdad ? `Era la firme. +${dice[i]} para ${rival.n}.` : `Te floreó. +${dice[i]} para ${rival.n}.`) : (verdad ? `Era la firme, por dudar. +${dice[i] + 3} para ${rival.n}.` : `¡Ampay! +${dice[i]} para ti.`);
           $('.dos', el).innerHTML = `<button class="grande" id="ok">${i < 4 ? 'Siguiente carta' : 'Seguir'}</button>`; $('#ok', el).onclick = () => paso(i + 1);
         };
@@ -229,7 +229,7 @@ const JUEGOS = [
       $('#des', el).onclick = () => { trazos.pop(); pinta(); };
       const acaba = () => {
         if (acabado) return; suelta(); acabado = true; clearTimeout(reloj);
-        const s = parecido(modelo, trazos); avance(s + '%', s >= 50 ? 'bien' : 'mal'); if (s >= 60) golpe(z, '¡IGUALITO!', { tam: 200 });
+        const s = parecido(modelo, trazos); avance(s + '%', s >= 50 ? 'bien' : 'mal'); if (s >= 60) golpe(z, '¡IGUALITO!', { tam: 250 });
         $('#tit', el).textContent = `${s}% de parecido`; z.innerHTML = `<path class="molde" d="${camino(modelo)}"/><path d="${camino(trazos)}"/>`; $('#nota', el).textContent = 'En gris, el original.';
         $('.dos', el).innerHTML = '<button class="grande" id="sig">Seguir</button>'; $('#sig', el).onclick = () => fin({ s }, trazos.length ? aTrazo(trazos) : '');
       };
@@ -271,7 +271,7 @@ const JUEGOS = [
         const v = $('#v', el), ok = $('#ok', el);
         v.oninput = () => { $('#e', el).innerHTML = x.pinta(v.value / 1000); ok.disabled = false; ok.textContent = 'Ahí nomás'; };
         await new Promise(s => ok.onclick = s);
-        const pts = lim(Math.round(100 - Math.abs(v.value / 1000 - x.meta) * 100 * x.peso), 0, 100); res.push(pts); avance(res.reduce((a, b) => a + b), pts >= 60 ? 'bien' : 'mal'); if (pts >= 90) golpe($('#e', el), '¡JUSTITO!', { tam: 190 }); else if (pts < 15) golpe($('#e', el), azarDe(['¡QUÉ PIÑA!', '¡NADA QUE VER!']), { tam: 190, color: '#FF7A6E' });
+        const pts = lim(Math.round(100 - Math.abs(v.value / 1000 - x.meta) * 100 * x.peso), 0, 100); res.push(pts); avance(res.reduce((a, b) => a + b), pts >= 60 ? 'bien' : 'mal'); if (pts >= 90) golpe($('#e', el), '¡JUSTITO!', { tam: 225 }); else if (pts < 15) golpe($('#e', el), azarDe(['¡QUÉ PIÑA!', '¡NADA QUE VER!']), { tam: 220, color: '#FF7A6E' });
         v.disabled = true; $('#e', el).innerHTML = x.pinta(v.value / 1000, x.meta); $('#nota', el).textContent = `Sacas ${pts} de 100. ${x.sol}`; ok.textContent = i < 4 ? 'Siguiente' : 'Seguir';
         await new Promise(s => ok.onclick = s);
       }
