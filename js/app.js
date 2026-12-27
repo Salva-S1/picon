@@ -94,12 +94,12 @@ function vistaSala(quieta) {
   cierraViejos(); if (!S.sala) return sinSala();
   conectaSala(); const si = sala.pintado = conectado(), r = elRival(), url = linkSala(), pq = r && piqueCon(S.sala.con);
   if (si && pq) { // ya están en un pique: cómo va, qué hay en juego y a seguir
-    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button></div><button class="enlace" id="cara">Cambiar de personaje</button>`, quieta); $('#cara', m).onclick = hojaCaras; if (quieta === true) $$('.tanteo b', m).forEach(salta);
+    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>`, quieta); $('#cara', m).onclick = hojaCaras; if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = lista; return botonTerminar($('.dos', m));
   }
   if (si) {
     const J = juegoDe(), man = new Date(); man.setDate(man.getDate() + 1); const hecho = Object.values(S.duelos).some(d => d.P.s === 'd' + hoy() && d.P.g === J.id);
-    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>` : '<div class="juntos"><button class="enlace" id="otro">Elegir otro juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>'}`, quieta);
+    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p><button class="enlace" id="cara">Cambiar de personaje</button>` : '<div class="juntos"><button class="enlace" id="otro">Elegir otro juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>'}`, quieta);
     if ($('#cara', m)) $('#cara', m).onclick = hojaCaras;
     if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = () => hecho ? lista() : castigo(J.id, 'd' + hoy()); if (!hecho) $('#otro', m).onclick = lista; return;
@@ -179,13 +179,21 @@ function marcador(quieta) {
   $$('[data-p]', m).forEach(b => b.onclick = () => { S.piques[b.dataset.p].pag = true; guarda(); mandaEstado(); b.disabled = true; b.closest('li').classList.add('pagada'); vibra(40); setTimeout(() => vista === 'marcador' && marcador(true), QUIETO.matches ? 0 : 900); });
   $$('[data-d]', m).forEach(b => b.onclick = () => { const d = S.duelos[b.dataset.d]; final(d.P, d.t, d.rol); });
 }
+// Elegir personaje, como en un juego de pelea: el elegido en grande y abajo todas las caras.
+function selector(titulo, sel, suya = -1) {
+  const html = `<div class="vitrina"><div class="foto"></div><div><h1>${titulo}</h1><p aria-live="polite"></p></div></div><div class="mascaras" role="group" aria-label="Personajes">${MASCARAS.map((x, i) => `<button data-m="${i}" aria-label="${x.n}${i === suya ? ', ya lo tiene ' + esc(elRival()?.n) : ''}" ${i === suya ? 'disabled' : ''}>${mascara(i)}</button>`).join('')}</div>`;
+  const une = (c, alCambiar = () => {}) => {
+    const pinta = (nuevo) => { $$('.mascaras button', c).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); $('.vitrina .foto', c).innerHTML = mascara(sel, nuevo ? 'gana' : 'normal'); $('.vitrina p', c).textContent = MASCARAS[sel].n; if (nuevo) { anima($('.foto svg', c), [{ scale: '.3 1.5', rotate: '-25deg' }, { scale: '1.35 .7', rotate: '10deg' }, { scale: 1, rotate: '0deg' }], { duration: 380 }); vibra(20); } alCambiar(sel); };
+    pinta(); $$('.mascaras button', c).forEach(b => b.onclick = () => { if (sel === +b.dataset.m) return; sel = +b.dataset.m; pinta(true); });
+  };
+  return { html, une, get sel() { return sel; } };
+}
 function perfil(listo, def) {
-  const suya = elRival()?.m; let sel = def?.m ?? (suya === 0 ? 1 : 0);
-  const m = ver(`<h1 class="titulo">Elige tu personaje</h1><div class="mascaras" role="group" aria-label="Personajes">${MASCARAS.map((x, i) => `<button data-m="${i}">${mascara(i)}<span>${x.n}</span></button>`).join('')}</div>
+  const suya = elRival()?.m, q = selector('Elige tu personaje', def?.m ?? (suya === 0 ? 1 : 0), sala?.otro?.m);
+  const m = ver(`${q.html}
     <label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off" value="${esc(def?.n)}"><button class="grande" id="ok">Listo, vamos</button>`, { clase: 'pagina' });
-  const pinta = () => $$('button[data-m]', m).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); pinta();
-  $$('button[data-m]', m).forEach(b => b.onclick = () => { sel = +b.dataset.m; pinta(); });
-  $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } navigator.storage?.persist?.().catch(() => {}); listo({ u: nuevoId(10), n, m: sel }); };
+  q.une(m);
+  $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } navigator.storage?.persist?.().catch(() => {}); listo({ u: nuevoId(10), n, m: q.sel }); };
 }
 const conPerfil = fn => S.yo ? fn() : perfil(p => { S.yo = p; guarda(); fn(); });
 

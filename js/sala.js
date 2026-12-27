@@ -102,7 +102,7 @@ class Sala {
 function conectaSala() {
   if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new Sala(S.sala.cod);
   s.oye.est = recibeEstado; oyeCierre(s);
-  s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} ahora es ${MASCARAS[o.m].n}`, 2600); };
+  s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} es ${MASCARAS[o.m].n}`, 2600); };
   s.oye.jue = q => { if (!parVale(q) || !Number.isInteger(q.n)) return; const n = S.sala.n || 0; if (q.n < n || q.n === n && s.rol === 0) return; const igual = s.P && !s.fin && s.P.g === q.g; S.sala.n = q.n;
     if (s.fin && $('.fin')) return s.invita(q); if (!igual) { vibra(120); pista(`${s.otro.n} eligió ${JUEGO[q.g].nom}`, 2600); } empieza(q, igual && s.dije); };
   s.oye.non = q => { if (!Number.isInteger(q?.n) || q.n <= (S.sala.n || 0)) return; S.sala.n = q.n; if (!s.P || s.fin) return; suelta(); vistaSala(); pista(q.jugando ? `${s.otro.n} arrugó` : `${s.otro.n} quiere otro juego`, 3500); };
@@ -138,12 +138,12 @@ function otraCara(de, a) {
 function cambiaCara(m, n = S.yo.n) {
   const de = S.yo.m; S.yo.m = m; S.yo.n = n; guarda(); if (sala?.listo) sala.manda('cara', [n, m]); otraCara(de, m); pintaYo();
 }
-// La hoja de abajo con los nueve. No toca la pantalla del juego.
+// La hoja de abajo con todos. No toca la pantalla del juego.
 function hojaCaras() {
-  const h = $('#hoja'), suya = sala?.otro?.m ?? -1; h.innerHTML = `<div role="dialog" aria-label="Cambiar de personaje"><h2>¿Quién quieres ser?</h2><div class="mascaras">${MASCARAS.map((x, i) => `<button data-m="${i}" aria-pressed="${i === S.yo.m}" ${i === suya ? 'disabled' : ''}>${mascara(i)}<span>${i === suya ? esc(sala.otro.n) : x.n}</span></button>`).join('')}</div><div class="juntos"><button class="enlace" id="hu">Mi usuario</button><button class="enlace" id="hc">Cerrar</button></div></div>`; h.hidden = false;
+  const h = $('#hoja'), q = selector('¿Quién quieres ser?', S.yo.m, sala?.otro?.m); h.innerHTML = `<div role="dialog" aria-label="Cambiar de personaje">${q.html}<button class="grande" id="hs">Listo</button><div class="juntos"><button class="enlace" id="hu">Mi usuario</button><button class="enlace" id="hc">Cerrar</button></div></div>`; h.hidden = false; q.une(h);
   if (S.sala?.P && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
   h.onclick = e => { if (e.target === h) cierra(); }; $('#hc', h).onclick = cierra; $('#hu', h).onclick = () => { cierra(); miUsuario(); };
-  $$('button[data-m]', h).forEach(b => b.onclick = () => { const m = +b.dataset.m; cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); });
+  $('#hs', h).onclick = () => { const m = q.sel; if (m === sala?.otro?.m) return pista(`Ese ya lo tiene ${sala.otro.n}`, 2400); cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); };
   $('[aria-pressed=true]', h).focus({ preventScroll: true });
 }
 

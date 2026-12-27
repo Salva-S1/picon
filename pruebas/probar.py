@@ -153,7 +153,7 @@ with sync_playwright() as pw:
         elif QUE == 'cara':   # cambiar de personaje en las reglas, en pleno juego, en el resultado y en la sala
             ve = lambda p, sel: p.evaluate("s=>[...document.querySelectorAll(s)].map(e=>+e.dataset.m)", sel)
             def cambia(p, q, abre, m, sel):
-                p.click(abre); assert p.locator(f'#hoja button[data-m="{q.evaluate("S.yo.m")}"]').is_disabled(); p.click(f'#hoja button[data-m="{m}"]'); assert p.evaluate('S.yo.m') == m and p.locator('#hoja').is_hidden()
+                p.click(abre); assert p.locator(f'#hoja button[data-m="{q.evaluate("S.yo.m")}"]').is_disabled(); p.click(f'#hoja button[data-m="{m}"]'); p.click('#hs'); assert p.evaluate('S.yo.m') == m and p.locator('#hoja').is_hidden()
                 q.wait_for_function("m=>sala.otro.m===m", arg=m, timeout=5000); p.wait_for_timeout(500)
                 for x in (p, q): assert m in ve(x, sel), (abre, ve(x, sel))
             cambia(A, B, '.mia .tirale', 5, '.arranque .mascara'); foto(B, 'cara-reglas'); [p.click('#ok') for p in (A, B)]; [p.wait_for_selector('.jugando .mano', timeout=9000) for p in (A, B)]
