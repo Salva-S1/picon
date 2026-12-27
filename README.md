@@ -6,9 +6,16 @@ Juegos cortos para picarse entre dos a distancia, desde el celular. Se juega en 
 Es **solo en línea**: primero entran los dos a la misma sala y después eligen juego.
 
 1. **Sala.** Uno la crea y manda el link; el otro lo abre y ya están adentro. La sala queda guardada en los dos celulares: la próxima vez basta con abrir Picón los dos, sin link. Solo entran dos.
-2. **Juego y castigo.** Cualquiera elige entre los 22 (tres pestañas: Malicia, Reflejos y Coco) y pone qué paga el que pierde. Al otro le aparece solo. Cada día la sala propone uno distinto, 22 días sin repetir.
-3. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
-4. **Resultado**, revancha u otro juego, ahí mismo.
+2. **Pique.** Todo lo que juegan de corrido es un pique. Al empezar se pone **un solo castigo**; cada juego ganado es un punto. Se termina cuando los dos aceptan («Uno más» lo alarga) o solo, si pasan 6 horas sin jugar. Queda **una sola deuda**, la del que perdió. Empatados no se puede terminar: el siguiente define.
+3. **Juego.** Cualquiera elige entre los 22 (tres pestañas: Malicia, Reflejos y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 22 días sin repetir.
+4. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
+5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
+
+**Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
+- El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
+- «Tu usuario» da una **entrada personal**: un link solo para uno, que sirve para entrar como uno mismo en otro celular. La cuenta y las deudas se recuperan del celular del otro.
+- Si alguien vuelve con el celular en blanco por el link viejo, el otro celular lo reconoce («¿Eres…?»).
+- El mismo usuario no puede estar abierto en dos sitios: se queda el último.
 
 - En 15 juegos cada uno juega lo suyo y el resultado sale para los dos. En los de trampa, los dos arman la suya a la vez y después las cambian.
 - 7 son frente a frente, jugada por jugada: ¡Al toque!, Penales, Yan ken po, Dudo, Cuatro en raya, Jala la soga y ¡Stop!
@@ -41,7 +48,8 @@ Para añadir un juego: copiar uno parecido, ponerlo en `CATEGORIAS` y **al final
 
 ## Límites conocidos
 - Alguien con conocimientos podría hacer trampa desde su propio celular (mirar la trampa del otro o falsear su puntaje).
-- Si se borran los datos del navegador se pierde el marcador; se recupera en parte la próxima vez que los dos se conecten.
+- iPhone borra los datos de una página si pasa una semana sin abrirla. El usuario, la cuenta y las deudas se recuperan del celular del otro; si se borran los dos a la vez, se pierde todo.
+- La entrada personal y el link de la sala no llevan contraseña: el que los tenga puede entrar.
 - Los links de la versión anterior (por turnos) ya no sirven: la página lo avisa.
 - Con «Reducir movimiento» puesto en el celular, las animaciones se apagan.
 - Al subir cambios, aumentar el número `?v=` en `index.html` para que los celulares no mezclen archivos viejos y nuevos.

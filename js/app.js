@@ -19,17 +19,23 @@ const CASTIGOS = [
 ];
 
 const CLAVE = 'pique1';
-let S = { yo: null, duelos: {}, riv: {}, sala: null };
+let S = { yo: null, duelos: {}, riv: {}, piques: {}, sala: null };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { /* sin memoria: se juega igual */ }
 const guarda = () => {
-  const ids = Object.keys(S.duelos).sort((a, b) => S.duelos[b].ts - S.duelos[a].ts);
-  ids.slice(60).forEach(i => { if (S.duelos[i].pagada !== false) delete S.duelos[i]; });
+  const nuevos = l => Object.keys(l).sort((a, b) => l[b].ts - l[a].ts);
+  nuevos(S.duelos).slice(60).forEach(i => { delete S.duelos[i]; }); nuevos(S.piques).slice(40).forEach(i => { if (S.piques[i].fin) delete S.piques[i]; });
   try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { /* idem */ }
 };
 // Los que ya jugaban antes de que existiera la sala caen solos en la misma, sin link: su código sale de los dos.
-if (S.v !== 2) {
+if (!(S.v >= 2)) {
   S.v = 2; delete S.int; S.sala = null; Object.keys(S.duelos).forEach(i => { if (S.duelos[i].est !== 'hecho') delete S.duelos[i]; });
   const vale = u => /^[a-z0-9]{10}$/.test(u); if (S.yo && vale(S.yo.u)) Object.entries(S.riv).filter(([u]) => vale(u)).sort((a, b) => b[1].ts - a[1].ts).forEach(([u, r], i) => { r.cod = [S.yo.u, u].sort().map(x => x.slice(0, 5)).join(''); if (!i) S.sala = { cod: r.cod, con: u }; });
+}
+// Antes cada juego dejaba su deuda. Las que quedaron sin pagar se juntan en una sola por persona: paga el que debía más.
+if (S.v === 2) {
+  S.v = 3; const junta = {};
+  Object.values(S.duelos).sort((a, b) => a.ts - b.ts).forEach(d => { if (d.pagada === false) { const u = d.P.p[1 - d.rol].u, j = junta[u] ??= { pts: [0, 0], c: ['', ''] }, k = d.gana === d.rol ? 0 : 1; j.pts[k]++; j.c[k] = d.P.c; j.ts = d.ts; } delete d.pagada; });
+  if (S.yo) Object.entries(junta).forEach(([u, j]) => { const id = 'v' + [S.yo.u, u].sort().map(x => x.replace(/[^a-z0-9]/g, 'x').padEnd(4, 'x').slice(0, 4)).join('').slice(0, 7); S.piques[id] = { id, u, c: j.c[j.pts[0] > j.pts[1] ? 0 : 1], pts: j.pts, ts: j.ts, fin: true, pag: false }; });
   if (S.yo) guarda();
 }
 
@@ -48,7 +54,7 @@ function comprueba(P) {
   const J = JUEGO[P.g], persona = p => p && /^[\w:-]{4,24}$/.test(p.u) && typeof p.n === 'string' && Number.isInteger(p.m) && p.m >= 0 && p.m < MASCARAS.length;
   if (!J || J.tipo === 'vivo' || !Array.isArray(P.d) || P.d.length < 1 || P.d.length > (J.tipo === 'duelo' ? 2 : 3) || !Array.isArray(P.p) || !persona(P.p[0]) || (P.p[1] && !persona(P.p[1])) || (P.d.length > 1 && !P.p[1])) throw Error('datos');
   if (J.tipo === 'duelo' ? !P.d.every(J.vale) : !(J.valeTrampa(P.d[0]) && (!P.d[1] || (J.valeJugada(P.d[1].j) && J.valeTrampa(P.d[1].t))) && (!P.d[2] || J.valeJugada(P.d[2])))) throw Error('jugada');
-  if (!/^[a-z0-9]{8}$/.test(P.id)) throw Error('id');
+  if (!idVale(P.id)) throw Error('id'); if (!idVale(P.q)) P.q = '';
   delete P.v; // lo que se jugó por partes siempre se vuelve a contar acá
   P.p.forEach(p => { if (p) p.n = p.n.slice(0, 14); });
   P.c = String(P.c || '').slice(0, 90); P.x = String(P.x || '').slice(0, 60); P.s = String(P.s).slice(0, 20);
@@ -70,40 +76,70 @@ let turno = 0; // cambia con cada pantalla: así un juego abandonado no puede vo
 function ver(html, { nav = '', clase = '' } = {}) {
   turno++; vista = nav; alAvanzar = null; $('#vs').hidden = true;
   const m = $('main'); m.className = clase; m.innerHTML = html; m.scrollTop = 0;
-  const deudas = Object.values(S.duelos).filter(d => d.pagada === false).length;
   $('nav').hidden = !nav || !S.yo; $('nav [data-v=lista]').disabled = !conectado();
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === nav ? 'page' : 'false'));
-  $('#deudas').textContent = deudas || ''; $('#salir').hidden = !!nav;
+  $('#deudas').textContent = deudas().length || ''; $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; const yo = $('#yo'); yo.hidden = !nav || !S.yo; if (S.yo) yo.innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`;
   return m;
 }
 const elRival = () => S.riv[S.sala?.con];
-const tanteo = r => `<p class="tanteo"><span>${esc(S.yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}<small class="conectado" ${conectado() ? '' : 'hidden'}>conectado</small></span></p>`;
-const portada = (r, abajo, quieta) => { const yo = S.yo, m = ver(`<section class="cartel">${ring(yo?.m ?? 0, r?.m ?? (yo?.m === 1 ? 0 : 1))}${r ? tanteo(r) : ''}</section><section class="hoy">${abajo}</section>`, { nav: 'sala', clase: 'inicio' + (quieta === true ? ' quieta' : '') }); peleaEnPortada(m); return m; };
+const tanteo = r => r.fuera ? '' : `<p class="tanteo"><span>${esc(S.yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}<small class="conectado" ${conectado() ? '' : 'hidden'}>conectado</small></span></p>`;
+const portada = (r, abajo, quieta) => { const yo = S.yo, m = ver(`<section class="cartel">${ring(yo?.m ?? (r?.m === 0 ? 1 : 0), r?.m ?? (yo?.m === 1 ? 0 : 1))}${r ? tanteo(r) : ''}</section><section class="hoy">${abajo}</section>`, { nav: 'sala', clase: 'inicio' + (quieta === true ? ' quieta' : '') }); peleaEnPortada(m); return m; };
 
 // La pestaña Sala: sin sala, esperando al otro o ya los dos adentro.
 function vistaSala(quieta) {
-  if (!S.sala) return sinSala();
-  conectaSala(); const si = sala.pintado = conectado(), r = elRival(), url = `${DIRECCION}#${S.sala.cod}`;
+  cierraViejos(); if (!S.sala) return sinSala();
+  conectaSala(); const si = sala.pintado = conectado(), r = elRival(), url = linkSala(), pq = r && piqueCon(S.sala.con);
+  if (si && pq) { // ya están en un pique: cómo va, qué hay en juego y a seguir
+    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button></div>`, quieta); if (quieta === true) $$('.tanteo b', m).forEach(salta);
+    $('#ir', m).onclick = lista; return botonTerminar($('.dos', m));
+  }
   if (si) {
     const J = juegoDe(), man = new Date(); man.setDate(man.getDate() + 1); const hecho = Object.values(S.duelos).some(d => d.P.s === 'd' + hoy() && d.P.g === J.id);
     const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p>` : '<button class="enlace" id="otro">Elegir otro juego</button>'}`, quieta);
     if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = () => hecho ? lista() : castigo(J.id, 'd' + hoy()); if (!hecho) $('#otro', m).onclick = lista; return;
   }
-  const n = r && esc(r.n), txt = r ? '🥊 Te espero en Picón. Entra:' : '🥊 Habla, ¿un Picón? Entra a mi sala y jugamos los dos a la vez:', medias = r && S.sala.P && S.duelos[S.sala.P.id]?.est !== 'hecho' && JUEGO[S.sala.P.g];
+  const n = r && esc(r.n), txt = r ? '🥊 Te espero en Picón. Entra:' : `🥊 Habla, soy ${S.yo.n}. ¿Un Picón? Entra a mi sala y jugamos los dos a la vez:`, medias = r && S.sala.P && S.duelos[S.sala.P.id]?.est !== 'hecho' && JUEGO[S.sala.P.g];
   const m = portada(r, `<h1>${r ? `Falta ${n}` : 'Tu sala está lista'}</h1><p>${medias ? `Dejaron ${medias.nom} a medias. Sigue apenas entre.` : r ? 'Que abra Picón y listo: ya no necesita el link.' : 'Mándale el link. Apenas entre, eligen juego.'}</p><a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">${r ? 'Avisarle por WhatsApp' : 'Mandar por WhatsApp'}</a><div class="juntos"><button class="enlace" id="cop">Copiar el link</button><button class="enlace" id="deja">${r ? 'Jugar con otra persona' : 'Cerrar la sala'}</button></div>`, quieta);
   $('#cop', m).onclick = e => copia(e.target, txt + '\n' + url, url);
   $('#deja', m).onclick = () => { cierraSala(); S.sala = null; guarda(); sinSala(); };
 }
-function sinSala(cod) {
-  const ant = S.yo && !cod ? Object.values(S.riv).filter(r => r.cod).sort((a, b) => b.ts - a.ts).slice(0, 2) : [];
-  const m = portada(null, `<h1>${cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${ant.map((r, i) => `<button class="grande claro" data-r="${i}">Volver con ${esc(r.n)}</button>`).join('')}${cod ? '' : '<p class="nota">¿Te mandaron un link? Ábrelo y entras de frente.</p>'}`);
-  $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10)));
+function sinSala(cod, l = []) { // l: los que ya son de esa sala, según el link
+  const ant = S.yo && !cod ? Object.values(S.riv).filter(r => r.cod).sort((a, b) => b.ts - a.ts).slice(0, 2) : [], h = l[0];
+  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${ant.map((r, i) => `<button class="grande claro" data-r="${i}">Volver con ${esc(r.n)}</button>`).join('')}${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : '<p class="nota">¿Te mandaron un link? Ábrelo y entras de frente.</p>'}`);
+  $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h)); if (h) $('#soy', m).onclick = () => soyYo(h, cod, null);
   $$('[data-r]', m).forEach(b => b.onclick = () => entra(ant[b.dataset.r].cod));
 }
-function entra(cod) {
-  if (S.sala?.cod !== cod) { cierraSala(); S.sala = { cod, con: Object.keys(S.riv).find(u => S.riv[u].cod === cod) }; guarda(); }
-  vistaSala();
+function entra(cod, otro) {
+  if (S.sala?.cod !== cod) { cierraSala(); S.sala = { cod, con: Object.keys(S.riv).find(u => S.riv[u].cod === cod) }; }
+  if (otro && otro.u !== S.yo.u && !S.sala.con) { S.riv[otro.u] = { g: 0, p: 0, e: 0, ts: Date.now(), ...S.riv[otro.u], n: otro.n, m: otro.m, cod }; S.sala.con = otro.u; }
+  guarda(); vistaSala();
+}
+
+// --- Quién es quién -----------------------------------------------------------------
+// El link lleva a los de la sala: [[usuario, nombre, personaje], …]. Terminado en «.0» es la entrada personal del primero.
+const linkSala = mio => { const r = elRival(); return `${DIRECCION}#${S.sala.cod}.${aLink([[S.yo.u, S.yo.n, S.yo.m], ...(r && r.g + r.p + r.e ? [[S.sala.con, r.n, r.m]] : [])])}${mio ? '.0' : ''}`; };
+const gente = l => (Array.isArray(l) ? l : []).slice(0, 2).filter(q => Array.isArray(q) && typeof q[0] === 'string' && /^[a-z0-9]{10}$/.test(q[0]) && typeof q[1] === 'string' && q[1].trim() && mascaraVale(q[2])).map(([u, n, m]) => ({ u, n: n.slice(0, 14), m }));
+function soyYo(q, cod, otro) { cierraSala(); S.yo = { u: q.u, n: q.n, m: q.m }; if (S.sala?.cod === cod) S.sala = null; entra(cod, otro); pista(`Hola, ${q.n}`, 2500); }
+function quienEres(cod, l) {
+  const m = ver(`<h1 class="titulo">¿Quién eres?</h1><div class="quien">${l.map((q, i) => `<button data-q="${i}">${mascara(q.m)}<span>${esc(q.n)}</span></button>`).join('')}</div><button class="enlace" id="otra">${S.yo && !l.some(q => q.u === S.yo.u) ? `Sigo como ${esc(S.yo.n)}` : 'Soy otra persona'}</button>`, { clase: 'pagina' });
+  $$('[data-q]', m).forEach(b => b.onclick = () => { const i = +b.dataset.q; soyYo(l[i], cod, l[1 - i]); });
+  $('#otra', m).onclick = () => { if (S.yo && !l.some(q => q.u === S.yo.u)) return entra(cod); S.yo = null; perfil(p => { S.yo = p; entra(cod); S.sala.nuevo = true; guarda(); }); };
+}
+// El otro celular dice que en esta sala jugaba alguien más: puede ser la misma persona con el celular en blanco.
+function eresTu(c) {
+  const m = ver(`<div class="reglas">${mascara(c.m, 'normal', 'grande-m')}<h1>¿Eres ${esc(c.n)}?</h1><p>${esc(sala.otro.n)} ya jugaba con ${esc(c.n)} en esta sala. Si eres tú, recuperas tu puntaje y tus deudas.</p><div class="dos"><button class="grande" id="si">Sí, soy yo</button><button class="grande claro" id="no">No</button></div></div>`, { clase: 'pagina' });
+  $('#si', m).onclick = () => { const o = sala.otro, cod = S.sala.cod; sala.envia({ t: 'soy' }); soyYo(c, cod, o); }; $('#no', m).onclick = () => { S.sala.nuevo = true; guarda(); vistaSala(); };
+}
+function repetido() {
+  cierraSala(); const m = ver(`<div class="reglas">${mascara(S.yo.m, 'pierde', 'grande-m')}<h1>${esc(S.yo.n)} entró por otro lado</h1><p>Tu usuario está abierto en otra pestaña o en otro celular. Solo puede estar en uno.</p><button class="grande" id="ok">Seguir acá</button><button class="enlace" id="no">No soy ${esc(S.yo.n)}</button></div>`, { clase: 'pagina' });
+  $('#ok', m).onclick = vistaSala; $('#no', m).onclick = noSoy;
+}
+const noSoy = () => { const r = elRival(), cod = S.sala?.cod; cierraSala(); if (cod && r && /^[a-z0-9]{10}$/.test(S.sala.con)) return quienEres(cod, [{ u: S.yo.u, n: S.yo.n, m: S.yo.m }, { u: S.sala.con, n: r.n, m: r.m }]); S.yo = null; perfil(p => { S.yo = p; if (cod) return entra(cod); guarda(); vistaSala(); }); };
+function miUsuario() {
+  const yo = S.yo, m = ver(`<div class="reglas">${mascara(yo.m, 'gana', 'grande-m')}<h1>Eres ${esc(yo.n)}</h1><p>${S.sala ? 'Este celular ya te conoce. Guarda tu entrada por si lo cambias o se borra: es un link solo tuyo, y con él entras como tú.' : 'Este celular ya te conoce. Cuando tengas una sala vas a poder guardar tu entrada.'}</p>${S.sala ? `<a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`🥊 Mi entrada a Picón (es solo para mí, soy ${yo.n}):\n${linkSala(true)}`)}">Mandármela por WhatsApp</a>` : ''}<button class="grande claro" id="cam">Cambiar nombre o personaje</button><div class="juntos">${S.sala ? '<button class="enlace" id="cop">Copiar mi entrada</button>' : ''}<button class="enlace" id="no">No soy ${esc(yo.n)}</button></div></div>`, { clase: 'pagina' });
+  if (S.sala) $('#cop', m).onclick = e => copia(e.target, linkSala(true), linkSala(true));
+  $('#cam', m).onclick = () => perfil(p => { Object.assign(S.yo, { n: p.n, m: p.m }); guarda(); sala?.hola(); vistaSala(); }, yo); $('#no', m).onclick = noSoy;
 }
 async function copia(b, todo, url) { try { await navigator.clipboard.writeText(todo); b.textContent = 'Copiado'; } catch { b.parentNode.insertAdjacentHTML('afterend', `<input readonly aria-label="Link" value="${esc(url)}">`); b.parentNode.nextSibling.select(); } }
 
@@ -114,12 +150,13 @@ function armaRejilla(m, elige) {
   $$('[data-cat]', m).forEach(b => b.onclick = () => { pestana = +b.dataset.cat; $$('[data-cat]', m).forEach(q => q.setAttribute('aria-selected', q === b)); $$('[data-panel]', m).forEach(p => p.hidden = +p.dataset.panel !== pestana); });
   $$('[data-g]', m).forEach(b => b.onclick = () => elige(b.dataset.g)); $('#suerte', m).onclick = () => elige(azarDe(CATEGORIAS.flatMap(c => c[1])));
 }
-function lista() { if (!conectado()) return vistaSala(); armaRejilla(ver(rejilla('¿A qué jugamos?'), { nav: 'lista', clase: 'pagina' }), g => castigo(g)); }
+function lista() { if (!conectado()) return vistaSala(); cierraViejos(); armaRejilla(ver(rejilla('¿A qué jugamos?'), { nav: 'lista', clase: 'pagina' }), g => castigo(g)); }
 function castigo(g, semilla) {
-  if (!conectado()) return vistaSala(); sala.envia({ t: 'mira', g });
+  if (!conectado()) return vistaSala(); if (piqueCon(sala.otro.u)) return propone(g, '', semilla); // el castigo se pone una sola vez por pique
+  sala.envia({ t: 'mira', g });
   const J = JUEGO[g], n = esc(sala.otro.n); let cuatro = azar(nuevoId()).baraja(CASTIGOS).slice(0, 4), sel = 0;
-  const m = ver(`<div class="elegido"><svg viewBox="0 0 64 64" aria-hidden="true">${J.icono}</svg><div><h1>${J.nom}</h1><p>${J.lema}</p></div></div><div class="cab"><h2>El que pierde…</h2><button class="enlace" id="mas">Dame otros</button></div><div class="castigos" id="cs"></div>
-    <label for="propio">O pon el tuyo</label><input id="propio" maxlength="90" autocomplete="off"><button class="grande" id="ok">Retar a ${n}</button>`, { clase: 'pagina' });
+  const m = ver(`<div class="elegido"><svg viewBox="0 0 64 64" aria-hidden="true">${J.icono}</svg><div><h1>${J.nom}</h1><p>${J.lema}</p></div></div><div class="cab"><h2>El que pierda el pique…</h2><button class="enlace" id="mas">Dame otros</button></div><div class="castigos" id="cs"></div>
+    <label for="propio">O pon el tuyo</label><input id="propio" maxlength="90" autocomplete="off"><button class="grande" id="ok">Retar a ${n}</button><p class="nota">Vale para todo el pique: al final paga uno solo.</p>`, { clase: 'pagina' });
   const pinta = () => { $('#cs', m).innerHTML = cuatro.map((c, i) => `<button data-c="${i}" aria-pressed="${i === sel && !$('#propio', m).value.trim()}">${c}</button>`).join(''); $$('[data-c]', m).forEach(b => b.onclick = () => { sel = +b.dataset.c; $('#propio', m).value = ''; pinta(); }); };
   pinta(); $('#propio', m).oninput = pinta;
   $('#mas', m).onclick = () => { cuatro = azar(nuevoId()).baraja(CASTIGOS.filter(c => !cuatro.includes(c))).slice(0, 4); sel = 0; pinta(); $$('.castigos button', m).forEach((b, i) => anima(b, [{ rotate: 'x 90deg', opacity: 0 }, { rotate: 'x 0deg', opacity: 1 }], { duration: 260, delay: i * 60, fill: 'backwards' })); };
@@ -127,24 +164,23 @@ function castigo(g, semilla) {
 }
 function marcador(quieta) {
   const rs = Object.values(S.riv).filter(r => r.g + r.p + r.e || r === elRival()).sort((a, b) => b.ts - a.ts), ds = Object.values(S.duelos).filter(d => d.est === 'hecho').sort((a, b) => b.ts - a.ts);
-  const deben = ds.filter(d => d.pagada === false), yo = S.yo;
-  const quien = d => d.gana === d.rol ? esc(d.P.p[1 - d.rol].n) : 'Tú';
+  const deben = deudas(), yo = S.yo, gane = q => q.pts[0] > q.pts[1], abierto = piqueCon(S.sala?.con); cierraViejos();
   const m = ver(!ds.length ? `<div class="vacio">${mascara(2, 'pierde', 'grande-m')}<h1>Todavía nadie se picó</h1><p>Cuando terminen su primer reto, acá van a ver quién va ganando y quién debe qué.</p><button class="grande" id="ir">Volver a la sala</button></div>`
     : `<h1 class="titulo">Marcador</h1>${rs.slice(0, 3).map(r => `<div class="versus">${mascara(yo.m, r.g >= r.p ? 'gana' : 'pierde', 'media')}<p><b>${r.g}</b><span>a</span><b>${r.p}</b></p>${mascara(r.m, r.p >= r.g ? 'gana' : 'pierde', 'media')}<span>${esc(yo.n)}</span><small>${r.e ? `${r.e} ${r.e === 1 ? 'empate' : 'empates'}` : ''}${r === elRival() ? `<em class="conectado" ${conectado() ? '' : 'hidden'}>en vivo</em>` : ''}</small><span>${esc(r.n)}</span></div>`).join('')}
-      <h2>Deudas</h2>${deben.length ? `<ul class="deudas">${deben.map(d => `<li><span><b>${quien(d)}</b>${esc(d.P.c)}</span><button data-p="${d.P.id}">${d.gana === d.rol ? 'Ya pagó' : 'Ya pagué'}</button></li>`).join('')}</ul>` : '<p>Nadie debe nada. Qué raro.</p>'}
+      ${abierto ? `<p class="enjuego caja">Pique en curso, van ${abierto.pts[0]} a ${abierto.pts[1]}. El que pierda: <b>${esc(abierto.c)}</b></p>` : ''}<h2>Deudas</h2>${deben.length ? `<ul class="deudas">${deben.map(q => `<li><span><b>${gane(q) ? esc(S.riv[q.u]?.n || 'Tu rival') : 'Tú'}</b>${esc(q.c)}<small>Perdió ${Math.max(...q.pts)} a ${Math.min(...q.pts)} el ${DIAS[new Date(q.ts).getDay()]}</small></span><button data-p="${q.id}">${gane(q) ? 'Ya pagó' : 'Ya pagué'}</button></li>`).join('')}</ul>` : '<p>Nadie debe nada. Qué raro.</p>'}
       <h2>Últimos retos</h2><ul class="ultimos">${ds.slice(0, 6).map(d => `<li><button data-d="${d.P.id}"><span>${JUEGO[d.P.g].nom}</span><b>${d.gana < 0 ? 'Empate' : d.gana === d.rol ? 'Ganaste' : 'Perdiste'}</b></button></li>`).join('')}</ul>`, { nav: 'marcador', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
   if (quieta === true) $$('.versus b', m).forEach(salta);
   if (!ds.length) return $('#ir', m).onclick = vistaSala;
-  $$('[data-p]', m).forEach(b => b.onclick = () => { S.duelos[b.dataset.p].pagada = true; guarda(); mandaEstado(); b.disabled = true; b.closest('li').classList.add('pagada'); vibra(40); setTimeout(() => vista === 'marcador' && marcador(true), QUIETO.matches ? 0 : 900); });
+  $$('[data-p]', m).forEach(b => b.onclick = () => { S.piques[b.dataset.p].pag = true; guarda(); mandaEstado(); b.disabled = true; b.closest('li').classList.add('pagada'); vibra(40); setTimeout(() => vista === 'marcador' && marcador(true), QUIETO.matches ? 0 : 900); });
   $$('[data-d]', m).forEach(b => b.onclick = () => { const d = S.duelos[b.dataset.d]; final(d.P, d.t, d.rol); });
 }
-function perfil(listo) {
-  let sel = 0;
-  const m = ver(`<h1 class="titulo">Elige tu máscara</h1><div class="mascaras" role="group" aria-label="Máscaras">${MASCARAS.map((x, i) => `<button data-m="${i}">${mascara(i)}<span>${x.n}</span></button>`).join('')}</div>
-    <label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off"><button class="grande" id="ok">Listo, vamos</button>`, { clase: 'pagina' });
+function perfil(listo, def) {
+  const suya = elRival()?.m; let sel = def?.m ?? (suya === 0 ? 1 : 0);
+  const m = ver(`<h1 class="titulo">Elige tu personaje</h1><div class="mascaras" role="group" aria-label="Personajes">${MASCARAS.map((x, i) => `<button data-m="${i}">${mascara(i)}<span>${x.n}</span></button>`).join('')}</div>
+    <label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off" value="${esc(def?.n)}"><button class="grande" id="ok">Listo, vamos</button>`, { clase: 'pagina' });
   const pinta = () => $$('[data-m]', m).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); pinta();
   $$('[data-m]', m).forEach(b => b.onclick = () => { sel = +b.dataset.m; pinta(); });
-  $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } listo({ u: nuevoId(10), n, m: sel }); };
+  $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } navigator.storage?.persist?.().catch(() => {}); listo({ u: nuevoId(10), n, m: sel }); };
 }
 const conPerfil = fn => S.yo ? fn() : perfil(p => { S.yo = p; guarda(); fn(); });
 
@@ -154,28 +190,44 @@ function registra(P, t, rol, c) {
   const o = P.p[1 - rol], r = S.riv[o.u] || { g: 0, p: 0, e: 0 };
   if (c.gana < 0) r.e++; else if (c.gana === rol) r.g++; else r.p++;
   S.riv[o.u] = { ...r, n: o.n, m: o.m, ts: Date.now() };
-  S.duelos[P.id] = { P: copiaDe(P), t, rol, est: 'hecho', gana: c.gana, pagada: c.gana < 0 ? null : false, ts: Date.now() };
+  S.duelos[P.id] = { P: copiaDe(P), t, rol, est: 'hecho', gana: c.gana, ts: Date.now() };
+  const q = S.piques[P.q]; if (q && !q.fin) { if (c.gana >= 0) q.pts[c.gana === rol ? 0 : 1]++; q.ts = Date.now(); }
   guarda(); mandaEstado(); return true;
 }
 function final(P, t, rol) {
-  const c = resultado(P, t), J = JUEGO[P.g], g = c.gana, [a, b] = P.p, nuevo = registra(P, t, rol, c); // la fiesta es solo la primera vez que se ve
+  const c = resultado(P, t), J = JUEGO[P.g], g = c.gana, [a, b] = P.p, nuevo = registra(P, t, rol, c), pq = S.piques[P.q]; // la fiesta es solo la primera vez que se ve
   const chiv = P.i.map((n, k) => n ? `${esc(P.p[k].n)} se salió y volvió${n === 1 ? '' : ` ${n} veces`}.` : '').filter(Boolean).join(' ');
   const m = ver(`<div class="fin"><div class="esquinas"><div class="${g < 0 ? '' : g ? 'cayo' : 'gano'}">${mascara(a.m, g === 0 ? 'gana' : g === 1 ? 'pierde' : 'normal')}<span>${esc(a.n)}</span><b>${c.ver(c.pts[0])}</b></div><div class="${g < 0 ? '' : g ? 'gano' : 'cayo'}">${mascara(b.m, g === 1 ? 'gana' : g === 0 ? 'pierde' : 'normal')}<span>${esc(b.n)}</span><b>${c.ver(c.pts[1])}</b></div></div>
     <h1>${g < 0 ? 'Empate. Qué piña.' : `Ganó ${esc(P.p[g].n)}`}</h1><p class="nota">${c.uni} en ${J.nom}</p>
-    ${g < 0 ? '' : `<p class="pena">Le toca a ${esc(P.p[1 - g].n)}: <b>${esc(P.c)}</b></p>`}<div class="detalle">${c.detalle}</div>${chiv ? `<p class="chivatazo">¡Ampay! ${chiv}</p>` : ''}
+    ${pq ? `<p class="pena">${pq.fin ? `Ese pique quedó ${pq.pts[0]} a ${pq.pts[1]}` : quienPaga(pq)}</p>` : ''}<div class="detalle">${c.detalle}</div>${chiv ? `<p class="chivatazo">¡Ampay! ${chiv}</p>` : ''}
     <div class="dos"><button class="grande" id="vol">Volver al marcador</button></div></div>`, { clase: 'pagina' });
   $('#vol', m).onclick = marcador; if (nuevo) celebra(m, P, g, rol);
+}
+const quienPaga = q => { const [a, b] = q.pts; return a === b ? `Van ${a} a ${b}, el siguiente define: <b>${esc(q.c)}</b>` : `Van ${a} a ${b}. Si terminan ahora, ${a > b ? `le toca a ${esc(S.riv[q.u]?.n || 'tu rival')}` : 'te toca a ti'}: <b>${esc(q.c)}</b>`; };
+const esquinas = q => { const r = S.riv[q.u], [a, b] = q.pts; return `<div class="esquinas">${[[S.yo, a, b], [r, b, a]].map(([x, mio, suyo]) => `<div class="${mio > suyo ? 'gano' : 'cayo'}">${mascara(x.m, mio > suyo ? 'gana' : 'pierde')}<span>${esc(x.n)}</span><b>${mio}</b></div>`).join('')}</div>`; };
+// Se terminó el pique: una sola deuda.
+function vistaCierre(q) {
+  pista(''); const r = S.riv[q.u], g = q.pts[0] > q.pts[1] ? 0 : 1, js = Object.values(S.duelos).filter(d => d.P.q === q.id).sort((a, b) => a.ts - b.ts).slice(-6);
+  const m = ver(`<div class="fin">${esquinas(q)}<h1>${g ? 'Te toca pagar' : `Paga ${esc(r.n)}`}</h1><p class="pena"><b>${esc(q.c)}</b></p><div class="detalle">${js.map(d => fila(d.gana === d.rol ? 'Tú' : '', JUEGO[d.P.g].nom, d.gana === 1 - d.rol ? esc(r.n) : '', d.gana < 0 ? -1 : d.gana === d.rol ? 0 : 1)).join('')}</div><div class="dos"><button class="grande" id="ir">Otro pique</button><button class="grande claro" id="mar">Ver marcador</button></div></div>`, { clase: 'pagina' });
+  $('#ir', m).onclick = lista; $('#mar', m).onclick = marcador; celebra(m, { p: [S.yo, r] }, g, 0);
 }
 function aviso(a, b) { const m = ver(`<div class="reglas">${mascara(2, 'pierde', 'grande-m')}<h1>${a}</h1><p>${b}</p><button class="grande" id="ok">Volver</button></div>`, { clase: 'pagina' }); $('#ok', m).onclick = vistaSala; }
 
 // --- Entrar -----------------------------------------------------------------------
 function arranca() {
   const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search);
-  if (/^[a-z0-9]{10}$/.test(h)) { if (sala?.cod === h && sala.P) return; return S.yo ? entra(h) : sinSala(h); }
+  const L = h.match(/^([a-z0-9]{10})(?:\.([\w-]{8,600}))?(\.0)?$/);
+  if (L) {
+    const cod = L[1]; if (sala?.cod === cod && sala.P) return; let l = []; try { l = L[2] ? gente(deLink(L[2])) : []; } catch { /* link cortado: igual sirve la sala */ }
+    if (L[3] && l[0]) return !S.yo || S.yo.u === l[0].u ? soyYo(S.yo || l[0], cod, l[1]) : quienEres(cod, [l[0], { u: S.yo.u, n: S.yo.n, m: S.yo.m }]);
+    if (S.yo) return l.length === 2 && !l.some(q => q.u === S.yo.u) && S.sala?.cod !== cod ? quienEres(cod, l) : entra(cod, l[0]);
+    return l.length === 2 ? quienEres(cod, l) : sinSala(cod, l);
+  }
   if (h.includes('.')) return aviso('Este link es de antes', 'Ahora se juega en vivo: entren los dos a la misma sala. Crea la tuya y manda el link nuevo.');
   vistaSala();
 }
 $$('nav button').forEach(b => b.onclick = () => ({ sala: vistaSala, lista, marcador })[b.dataset.v]());
+$('#yo').onclick = miUsuario;
 $('#salir').onclick = $('#marca').onclick = () => { if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
 addEventListener('hashchange', arranca);
 arranca();
