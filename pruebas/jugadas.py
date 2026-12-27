@@ -40,7 +40,7 @@ def jugar(p, g, fase, quien):
             b.dispatch_event('pointerdown')
     elif g == 'torres':
         for i, k in enumerate((4, 4, 4, 4, 4) if quien == 'A' else (9, 1, 1, 0, 9)):
-            for _ in range(k): p.locator(f'[data-m="{i}"]').click()
+            for _ in range(k): p.locator(f'.jugando [data-m="{i}"]').click()
         foto(p, n); p.click('#ok')
     elif g == 'copia':
         foto(p, n + 'mira'); p.wait_for_timeout(4200); c = p.locator('#z').bounding_box()

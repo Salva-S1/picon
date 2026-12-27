@@ -130,7 +130,7 @@ with sync_playwright() as pw:
             A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
             B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-r]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
         elif QUE == 'pedidos':   # misma máscara, los dos piden a la vez, revancha y cambio de juego
-            assert len({p.evaluate('S.yo.m') for p in (A, B)}) == 2; print('no quedan con la misma máscara: OK')
+            assert len({p.evaluate('S.yo.m') for p in (A, B)}) == 2; print('no quedan con el mismo personaje: OK')
             for p, x in ((A, 'ykp'), (B, 'penal')): p.click('nav [data-v=lista]'); p.click(f"[data-cat=\"0\"]"); p.click(f'[data-g={x}]')
             A.evaluate("document.querySelector('#ok').click()"); B.evaluate("document.querySelector('#ok').click()"); A.wait_for_timeout(1500); a, b = [p.evaluate('[sala.P.id,sala.P.g,sala.P.c]') for p in (A, B)]; assert a == b, (a, b); robots(); acaba(); robots(False); print('los dos pidieron a la vez y quedó uno solo:', a[1])
             A.click('#rev'); B.wait_for_selector('#si', timeout=8000); foto(B, 'pide-revancha'); B.click('#si'); [p.wait_for_selector('.jugando', timeout=9000) for p in (A, B)]; robots(); acaba(); robots(False); assert sum(cuenta()) == 2

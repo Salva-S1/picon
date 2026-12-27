@@ -91,5 +91,5 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.deudas li{display:fl
 .quien{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0}.quien button{background:var(--papel);border-radius:10px;padding:16px 10px;font:400 26px/1.1 Anton,Impact,sans-serif}.quien .mascara{width:70%;margin:0 auto 10px}
 .enjuego{font-size:17px;line-height:1.3}.enjuego b{display:block;font:400 26px/1.15 Anton,Impact,sans-serif}.caja{background:var(--papel);padding:10px 14px;border-radius:6px}.dos:has(.ancho){grid-template-columns:1fr 1fr;grid-auto-flow:row}.dos .ancho{grid-column:1/-1;justify-self:center}.hoy .dos{grid-template-columns:1fr!important}.hoy .dos .ancho{justify-self:start}.deudas small{display:block;font-size:13.5px;opacity:.75}
 .castigos button{padding-block:5px;min-height:44px}
-.fin:has(#acaba){gap:7px}.fin:has(#acaba) .esquinas .mascara{width:clamp(56px,11dvh,96px)}.fin:has(#acaba) h1{font-size:clamp(32px,9vw,44px)}.fin #acaba{min-height:36px}
+.fin:has(#acaba){gap:6px}.fin:has(#acaba) .pena{padding-block:8px}.fin:has(#acaba) .esquinas .mascara{width:clamp(56px,11dvh,96px)}.fin:has(#acaba) h1{font-size:clamp(32px,9vw,44px)}.fin #acaba{min-height:36px}
 .mascaras button{padding:10px 4px 5px;font-size:14px;line-height:1.15}.mascaras .mascara{width:auto;height:clamp(58px,11.5dvh,92px)}
