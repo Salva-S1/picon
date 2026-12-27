@@ -1,4 +1,4 @@
-// Utilidades: azar repetible, dibujo de máscaras y el «enlace» que lleva la partida dentro.
+// Utilidades: azar repetible y dibujo de máscaras.
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,25 +21,6 @@ function azar(texto) {
   return f;
 }
 const nuevoId = (n = 8) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-
-// --- Enlace -------------------------------------------------------------
-// La partida viaja en la parte «#…» del enlace, que el navegador no manda a ningún servidor.
-// Va revuelta para que no se lea de un vistazo; no es un cifrado: alguien con conocimientos podría abrirla.
-const a64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const de64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const revuelve = (b, clave) => { const r = azar('pique' + clave); return b.map(x => x ^ Math.floor(r() * 256)); };
-function empaqueta(P) {
-  const { trazo = '', ...resto } = P;
-  return `${P.id}.${a64(revuelve(new TextEncoder().encode(JSON.stringify({ ...resto, id: undefined })), P.id))}${trazo ? '.' + trazo : ''}`;
-}
-function desempaqueta(txt) {
-  const [id, cuerpo, trazo = ''] = txt.split('.');
-  if (!/^[a-z0-9]{8}$/.test(id) || !cuerpo || txt.length > 6000) throw Error('enlace');
-  const P = JSON.parse(new TextDecoder().decode(revuelve(de64(cuerpo), id)));
-  P.id = id;
-  if (/^[\w~-]{2,1200}$/.test(trazo)) P.trazo = trazo;
-  return P;
-}
 
 // --- Máscaras de lucha --------------------------------------------------
 const MASCARAS = [

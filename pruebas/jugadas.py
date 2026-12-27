@@ -1,4 +1,4 @@
-"""Jugadas simuladas de los 14 juegos, comunes a las dos pruebas."""
+"""Jugadas simuladas de los juegos donde cada uno juega lo suyo."""
 medidas, carpeta = [], [None]
 
 def foto(p, n):
@@ -38,14 +38,6 @@ def jugar(p, g, fase, quien):
             b.dispatch_event('pointerdown'); p.wait_for_timeout(650)
             if k == 1: foto(p, n)
             b.dispatch_event('pointerdown')
-    elif g == 'ya':
-        p.locator('#p').dispatch_event('pointerdown')
-        if quien == 'A':   # espera a que ponga «¡YA!»
-            p.evaluate("""()=>new Promise(ok=>{let n=0;const o=setInterval(()=>{const b=document.querySelector('#p');if(!b){clearInterval(o);return ok()}
-              if(b.textContent==='¡YA!'&&!n){n=1;setTimeout(()=>{b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));n=0},220)}},20)})""")
-        else:              # pica con lo primero que sale
-            p.evaluate("""()=>new Promise(ok=>{const o=setInterval(()=>{const b=document.querySelector('#p');if(!b){clearInterval(o);return ok()}
-              if(b.textContent!=='…')b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));},40)})""")
     elif g == 'torres':
         for i, k in enumerate((4, 4, 4, 4, 4) if quien == 'A' else (9, 1, 1, 0, 9)):
             for _ in range(k): p.locator(f'[data-m="{i}"]').click()
@@ -62,19 +54,6 @@ def jugar(p, g, fase, quien):
             p.evaluate("v=>{const e=document.querySelector('#v');e.value=v;e.dispatchEvent(new Event('input'))}", 480 if quien == 'A' else 700)
             p.click('#ok'); foto(p, f'{n}{k}'); p.click('#ok')
 
-    elif g == 'penal' and fase == 'prepara':
-        for k in range(5):
-            p.click(f'[data-z="{0 if quien == "A" else k % 3}"]'); p.click('[data-o="2"]')
-            if k == 1: foto(p, n)
-            p.click('#ok')
-    elif g == 'penal':
-        for k in range(5):
-            p.click(f'[data-z="{k % 2 if quien == "B" else 0}"]'); p.wait_for_timeout(500)
-            if k < 2: foto(p, f'{n}{k}')
-            p.click('#ok')
-    elif g == 'ykp':
-        for k in ((0, 0, 1, 1, 2) if quien == 'A' else (1, 1, 2, 2, 0)): p.click(f'[data-k="{k}"]')
-        p.click('[data-t="4"]' if quien == 'A' else '[data-t="0"]'); foto(p, n); p.click('#ok')
     elif g == 'naval' and fase == 'prepara':
         if quien == 'A':
             p.click('[data-i="3"]'); assert 'no entra' in p.locator('#nota').inner_text()
@@ -101,23 +80,37 @@ def jugar(p, g, fase, quien):
             if k < 2: foto(p, f'{n}{k}')
             if p.locator('#inf').is_enabled(): p.click('#ok')
             p.wait_for_timeout(600); p.click('#ok')
-    elif g == 'tinta':
-        p.wait_for_selector('.colores')
+    elif g == 'tacho':   # Ana apunta calculando; Leo tira siempre igual
+        for k in range(8):
+            p.wait_for_function("k=>document.querySelectorAll('.jugando .rondas .es').length&&!document.querySelector('.jugando #ok')&&[...document.querySelectorAll('.jugando .rondas i')].findIndex(e=>e.classList.contains('es'))===k", arg=k, timeout=9000)
+            dx, dy = p.evaluate(APUNTA, k) if quien == 'A' else (50, 60)
+            c = p.locator('.jugando canvas').bounding_box(); e = c['width'] / 300; x, y = c['x'] + 120 * e, c['y'] + 200 * e
+            p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x - dx * e, y + dy * e, steps=5)
+            if k == 1: foto(p, n)
+            p.mouse.up(); p.wait_for_timeout(900 if k == 2 else 100)
+            if k == 2: foto(p, n + 'vuela')
+        p.wait_for_selector('.jugando #ok', timeout=9000); foto(p, n + 'fin'); print(f'  tacho {quien}:', p.locator('#tit').inner_text()); p.click('#ok')
+    elif g == 'hilo':
         foto(p, n)
-        for k in range(12):
-            p.evaluate("""([torpe,k])=>{const C={ROJO:'rgb(217, 43, 38)',AZUL:'rgb(21, 87, 208)',VERDE:'rgb(30, 122, 66)',MORADO:'rgb(122, 46, 142)'},K=Object.keys(C),l=document.querySelector('#le');
-              const t=K.findIndex(x=>C[x]===l.style.color),w=K.indexOf(l.textContent),b=document.querySelector('#que').textContent==='Tinta'?t:w;
-              document.querySelector(`[data-k="${torpe&&k%3==0?(b+1)%4:b}"]`).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}""", [quien == 'B', k])
-        assert p.locator('#nota').inner_text() == ('Bien. Vas 4.' if quien == 'B' else 'Bien. Vas 12.'), p.locator('#nota').inner_text()
-        p.wait_for_selector('#ok', timeout=32000); foto(p, n + 'fin'); p.click('#ok')
-    elif g == 'memo':
-        p.evaluate("""()=>{window.__s=[];new MutationObserver(l=>l.forEach(m=>{const b=m.target;if(b.dataset?.k&&b.classList.contains('luz')&&document.querySelector('#tit').textContent==='Mira bien')window.__s.push(+b.dataset.k)})).observe(document.querySelector('.focos'),{subtree:true,attributes:true,attributeFilter:['class']})}""")
-        p.click('#ok')
-        for v in range(4 if quien == 'A' else 3):
-            p.wait_for_function("document.querySelector('#tit').textContent==='Te toca'", timeout=15000); s = p.evaluate("()=>{const s=window.__s;window.__s=[];return s}")
-            if v == 2: foto(p, n)
-            falla = v == (3 if quien == 'A' else 2)
-            for k in s: p.locator(f'[data-k="{(k + 1) % 4 if falla else k}"]').dispatch_event('pointerdown'); p.wait_for_timeout(170)
-            if falla: break
-            p.wait_for_function(f"document.querySelector('#n').textContent==='{v + 1}'")
+        for k in range(1, 26):
+            if quien == 'B' and k in (5, 9): p.locator('[data-n="25"]').dispatch_event('pointerdown')
+            p.locator(f'[data-n="{k}"]').dispatch_event('pointerdown'); p.wait_for_timeout(110)   # en menos de 2 segundos no se le cree a nadie
+            if k == 12: foto(p, n + 'medio')
         foto(p, n + 'fin'); p.click('#ok')
+
+# Al tacho: busca el tiro que entra con el viento y el tacho de esa ronda.
+APUNTA = """k=>{const r=azar(sala.P.s+'tacho'),plan=Array.from({length:8},(_,i)=>({bx:r.entre(140,262),by:i%2?r.entre(170,270):322,v:i?r.entre(-4,4):0})),{bx,by,v}=plan[k],alto=by-48;
+  for(let dy=40;dy<92;dy+=2)for(let dx=6;dx<80;dx+=1){if(Math.hypot(dx,dy)>93)continue;let x=50,y=268,vx=dx*6.2,vy=-dy*6.2;for(let t=0;t<900;t++){const h=.0042,y0=y;vx+=v*26*h;vy+=620*h;x+=vx*h;y+=vy*h;if(vy>0&&y0<alto&&y>=alto){if(Math.abs(x-bx)<5)return[dx,dy];break}}}return[40,60]}"""
+# Juegos con reloj: los dos robots los juegan al mismo tiempo, dentro de cada página.
+TINTA = """(torpe)=>{let k=0;const C={ROJO:'rgb(217, 43, 38)',AZUL:'rgb(21, 87, 208)',VERDE:'rgb(30, 122, 66)',MORADO:'rgb(122, 46, 142)'},K=Object.keys(C);const o=setInterval(()=>{const l=document.querySelector('#le');
+  if(!l||k>=12)return k>=12&&clearInterval(o);const t=K.findIndex(x=>C[x]===l.style.color),w=K.indexOf(l.textContent);if(t<0||w<0)return;const b=document.querySelector('#que').textContent==='Tinta'?t:w,z=document.querySelector(`[data-k="${torpe&&k%3==0?(b+1)%4:b}"]`);k++;z.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))},400);
+  const f=setInterval(()=>{const b=document.querySelector('.jugando #ok');if(b&&!b.disabled&&k>=12){clearInterval(f);b.click()}},200)}"""
+MEMO = """(torpe)=>{const vueltas=torpe?2:4;let s=[],v=0,ocupado=false;new MutationObserver(l=>l.forEach(m=>{const b=m.target;if(b.dataset?.k&&b.classList.contains('luz')&&document.querySelector('#tit')?.textContent==='Mira bien')s.push(+b.dataset.k)})).observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['class']});
+  const o=setInterval(async()=>{const t=document.querySelector('.jugando #tit'),b=document.querySelector('.jugando #ok');if(!t||ocupado)return;if(b.textContent==='Empezar'&&!b.disabled)return b.click();if(b.textContent==='Seguir'){clearInterval(o);return b.click()}
+  if(t.textContent==='Te toca'&&s.length){ocupado=true;const q=s;s=[];const mal=v++===vueltas;for(const k of q){document.querySelector(`[data-k="${mal?(k+1)%4:k}"]`).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(mal)break;await new Promise(r=>setTimeout(r,170))}ocupado=false}},60)}"""
+CUCAS = """(torpe)=>{const o=setInterval(()=>{if(document.querySelector('.jugando #ok')){clearInterval(o);return document.querySelector('.jugando #ok').click()}const b=[...document.querySelectorAll('.cocina [data-i]')].find(b=>b.firstChild&&(torpe||b.dataset.t!=='2'));if(b&&Math.random()<(torpe?.5:.9))b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))},120)}"""
+# La combi: Ana mira la pista pixel a pixel y se cambia al carril más libre; Leo se mueve sin mirar.
+COMBI = """(torpe)=>{let carril=1,v=0;const o=setInterval(()=>{const ok=document.querySelector('.jugando #ok');if(ok){clearInterval(o);return setTimeout(()=>ok.click(),600)}const z=document.querySelector('.jugando canvas');if(!z)return;const q=z.getBoundingClientRect(),toca=d=>{carril=Math.max(0,Math.min(2,carril+d));z.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:q.left+q.width*(d<0?.2:.8)}))};
+  if(torpe){if(++v%25===0)toca(Math.random()<.5?-1:1);return}const c=z.getContext('2d'),k=z.width/300,malo=d=>{const e=(a,b,c2)=>Math.abs(d[0]-a)<9&&Math.abs(d[1]-b)<9&&Math.abs(d[2]-c2)<9;return!(e(59,55,67)||e(255,241,207)||e(30,138,76)||e(201,132,85))};
+  const libre=n=>{const x=(62+n*88)*k,t=c.getImageData(x|0,0,1,z.height).data;for(let y=278;y>0;y-=3){const i=((y*k)|0)*4;if(malo(t.slice(i,i+3)))return 278-y}return 278};const l=[0,1,2].map(libre);if(l[carril]>175)return;const m=[0,1,2].filter(n=>n!==carril).sort((a,b)=>l[b]-l[a]||Math.abs(a-carril)-Math.abs(b-carril))[0];if(l[m]>l[carril]+8)toca(Math.sign(m-carril))},40)}"""
+A_LA_VEZ = {'tinta': TINTA, 'memo': MEMO, 'cucas': CUCAS, 'combi': COMBI}

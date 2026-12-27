@@ -155,32 +155,8 @@ const JUEGOS = [
   },
   {
     id: 'ya', nom: '¡Al toque!', tipo: 'duelo', lema: 'Toca solo cuando salga «¡YA!». Te va a querer engañar.',
-    reglas: ['Toca la pantalla apenas salga «¡YA!».', 'Salen palabras parecidas. Si caes, un segundo más.', 'Gana el que sume menos tiempo en 5 rondas.'],
+    reglas: ['Sale el «¡YA!» en los dos celulares.', 'El que reacciona más rápido gana la ronda.', 'Salen palabras parecidas. Si caes, la pierdes.'],
     icono: '<path d="M36 4 12 36h16l-6 24 28-36H32z"/>',
-    async hacer(el, r, fin) {
-      const cebos = ['¡YO!', '¡VA!', 'YA CASI', '¡AY!', 'TODAVÍA NO', '¡YAK!', '¡Y A…', 'AHORA NO', '¡LLA!', '¡YE!', 'YA PE', 'YA FUE', '¡YAPA!', '¡YAPE!', 'ESPERA'], colores = ['c1', 'c2', 'c3', 'c4'], res = [];
-      const plan = Array.from({ length: 5 }, () => Array.from({ length: r.entre(1, 4) }, () => [r.uno(cebos), r.entre(550, 1250), r.uno(colores)]));
-      const ultimo = plan.map(() => r.uno(colores));
-      el.innerHTML = `${rondas(5, 0)}<button class="panel c0" id="p"><span>Toca para empezar</span></button><p id="nota" class="nota">Alista el pulgar.</p>`;
-      const p = $('#p', el), pon = (t, c) => { p.className = 'panel ' + c; p.firstChild.textContent = t; };
-      const toque = ms => new Promise(ok => {
-        const t = setTimeout(() => { p.removeEventListener('pointerdown', f); ok(0); }, ms), ini = performance.now();
-        const f = e => { e.preventDefault(); clearTimeout(t); p.removeEventListener('pointerdown', f); ok(Math.max(1, Math.round(performance.now() - ini))); };
-        p.addEventListener('pointerdown', f);
-      });
-      while (!await toque(60000));
-      for (let i = 0; i < 5; i++) {
-        $('.rondas', el).outerHTML = rondas(5, i); pon('…', 'c0'); let malo = '', t = 0;
-        if (await toque(r.entre(700, 1300))) malo = 'nada';
-        for (const [txt, ms, c] of malo ? [] : plan[i]) { pon(txt, c); if (await toque(ms)) { malo = txt; break; } }
-        if (!malo) { pon('¡YA!', ultimo[i]); await new Promise(requestAnimationFrame); t = await toque(1500) || 1500; if (t < 110) malo = 'pronto'; }
-        res.push(malo ? 1000 : Math.min(t, 1500));
-        pon(malo ? '+1 s' : t >= 1500 ? 'Te dormiste' : `${t} ms`, malo || t >= 1500 ? 'mal' : 'bien');
-        $('#nota', el).textContent = malo === 'nada' ? 'Todavía no salía nada.' : malo === 'pronto' ? 'Nadie es tan rápido: eso fue de chiripa.' : malo ? `Decía «${malo}». Caíste.` : t >= 1500 ? 'Ese sí era un «¡YA!».' : t < 300 ? 'Asu, qué rápido.' : 'Ahí nomás.';
-        await espera(1300);
-      }
-      fin(res);
-    },
     vale: d => enteros(d, 5, 1, 1500),
     cuenta(P) {
       const s = P.d.map(l => l.reduce((a, b) => a + b));

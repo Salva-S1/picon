@@ -1,69 +1,145 @@
-"""Juega partidas completas con dos «móviles» distintos (dos navegadores sin memoria común).
-   Uso: python pruebas/probar.py [juegos separados por comas | extra | todo] [carpeta_de_capturas]
-   Para ir más rápido, lanzar varios a la vez con juegos distintos."""
-import os, sys, threading, http.server, functools, pathlib, re, urllib.parse
+"""Prueba completa: dos celulares simulados en la misma sala, conectados por Supabase de verdad.
+   Uso: python pruebas/probar.py <prueba> [carpeta_de_capturas]
+     sala:torres,ojo     entran, eligen y juegan esos seguidos (los que cada uno juega lo suyo)
+     frente:dudo,stop    igual, con los de frente a frente (los juegan dos robots)
+     vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
+     recarga:penal       uno recarga a media partida de frente a frente
+     corte · tercero · salir · pausa · marcador · pedidos · antes
+   Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
+import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
-from jugadas import foto, jugar, medidas, carpeta
+from jugadas import foto, jugar, medidas, carpeta, A_LA_VEZ
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-QUE = sys.argv[1] if len(sys.argv) > 1 else 'todo'
-CAP = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
-TODOS = ['torres', 'minas', 'mentira', 'reloj', 'ya', 'copia', 'ojo', 'penal', 'ykp', 'naval', 'palabra', 'globo', 'tinta', 'memo']
-ELEGIDOS = TODOS if QUE == 'todo' else [] if QUE == 'extra' else QUE.split(',')
+QUE, _, resto = sys.argv[1].partition(':'); LISTA = resto.split(',') if resto else []
+carpeta[0] = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
+MOV = os.environ.get('PICON_MOV')
 class Mudo(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Mudo, directory=str(RAIZ)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'  # PICON_URL: probar la página publicada; PICON_MOV=1: con las animaciones puestas
-errores = []
-
-carpeta[0] = CAP
-def enlace(p):
-    h = p.locator('#wa').get_attribute('href'); txt = urllib.parse.unquote(h.split('text=')[1]); medidas.append(('mensaje', len(txt), 0))
-    return re.search(r'http\S+', txt).group(0)
-
+URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'
+TRAMPA = ('minas', 'mentira', 'naval', 'palabra'); errores = []
+# Robot para los frente a frente: acepta las reglas y juega solo.
+ROBOT = """(ms)=>{clearInterval(window.__r);const visto=new WeakSet(),q=s=>document.querySelector(s),una=(e,f)=>{if(e&&!visto.has(e)){visto.add(e);setTimeout(f,ms)}},toca=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));let n=0;window.__r=setInterval(()=>{n++;
+  const li=q('.arranque #ok');if(li)return una(li,()=>li.click());if(!q('.jugando'))return;
+  const p=q('#p');if(p){if(p.textContent==='¡YA!')una(p,()=>toca(p));return}
+  const j=q('#jala');if(j){if(!j.disabled&&n%(ms>300?5:3)===0)toca(j);return}
+  if(q('.raya4.mia')){const t=q('#tit');if(t.textContent==='Te toca'&&n%20===0){const l=[...document.querySelectorAll('[data-c]')];l[ms<300&&Math.random()<.7?3:Math.floor(Math.random()*7)].click()}return}
+  if(q('#dudo')){const b=q('.dos'),m=q('#mas');return una(b,()=>{const d=q('#dudo'),h=q('#digo');if(!d)return;if(!d.disabled&&(!h||Math.random()<.35))return d.click();h&&h.click()})}
+  const w=document.querySelectorAll('.casilleros input');if(w.length){return una(w[0],()=>{const L=q('.letra b').textContent,A=['ana','loro','ima','eche','ucha'];w.forEach((e,i)=>{if(ms>300&&i===4)return;e.value=(i===2&&ms>300?'Z':L)+(i===0?'ana':A[i]+(ms>300?'x':''));e.dispatchEvent(new Event('input',{bubbles:true}))});setTimeout(()=>{const s=q('#stop');if(s&&!s.disabled)s.click()},1500)})}
+  const v=q('.revisa');if(v)return una(v,()=>{if(ms<300)q('[data-v="1"]').click();setTimeout(()=>q('#ok').click(),1200)});
+  const l=[...document.querySelectorAll('.jugando [data-z]:not([disabled]),.jugando [data-k]:not([disabled])')];if(l.length)una(l[0],()=>{const o=[...document.querySelectorAll('.jugando [data-o]')];if(o.length)o[Math.floor(Math.random()*3)].click();setTimeout(()=>{const x=l[Math.floor(Math.random()*l.length)];if(!x.disabled)x.click()},300)})},30)}"""
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     def movil(nombre, oscuro):
-        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if os.environ.get('PICON_MOV') else 'reduce')
+        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if MOV else 'reduce')
         p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
+    def perfil(p, nombre, m): p.click(f'[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
+    def enlace(p): return re.search(r'http\S+', urllib.parse.unquote(p.locator('#wa').get_attribute('href').split('text=')[1])).group(0)
+    def juntos(*ps):
+        for p in ps: p.wait_for_selector('.inicio #ir', timeout=15000); p.wait_for_function("vista==='sala'&&conectado()&&document.querySelector('.tanteo .conectado')", timeout=15000)
+    def pide(p, g):   # elegir juego y castigo, desde la lista
+        p.click(f"[data-cat=\"{p.evaluate('g=>CATEGORIAS.findIndex(c=>c[1].includes(g))', g)}\"]"); foto(p, f'lista-{g}'); p.click(f'[data-g={g}]'); foto(p, f'castigo-{g}'); p.click('#ok')
+    def arranque(*ps):
+        for p in ps: p.wait_for_selector('.arranque', timeout=9000)
+    def acaba(ms=150000):
+        for p in (A, B): p.wait_for_selector('.fin', timeout=ms)
+        if MOV: A.wait_for_timeout(1300)   # los puntajes suben desde cero
+        r = [p.evaluate("()=>[...document.querySelectorAll('.fin h1,.fin .esquinas b,.fin .fila,.fin .pena,.fin .chivatazo')].map(e=>e.textContent).join('|')") for p in (A, B)]
+        assert r[0] == r[1], r; print('mismo resultado en los dos:', r[0][:170]); return r[0]
+    def cuenta():
+        A.wait_for_timeout(900); a, b = [p.evaluate("()=>Object.values(S.riv).map(r=>[r.g,r.p,r.e])[0]") for p in (A, B)]
+        assert a == [b[1], b[0], b[2]], (a, b); return a
+    def robots(si=True): [p.evaluate(ROBOT, ms) if si else p.evaluate('clearInterval(window.__r)') for p, ms in ((A, 230), (B, 420))]
+    vs = lambda p: p.evaluate("()=>[...document.querySelectorAll('#vs b')].map(b=>b.textContent)")
+    def jueguen(g, primera):   # los que cada uno juega por su lado
+        if g in A_LA_VEZ:
+            for p, t in ((A, False), (B, True)): p.evaluate(A_LA_VEZ[g], t)
+            A.wait_for_timeout(5200); foto(A, f'{g}-juegaA'); foto(B, f'{g}-juegaB'); return
+        for f in ('prepara', 'juega') if g in TRAMPA else ('juega',):
+            for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
+            jugar(A, g, f, 'A'); A.wait_for_selector('.espera', timeout=9000); foto(A, f'{g}-{f}-espera'); B.wait_for_function("!document.querySelector('#pista').hidden", timeout=5000)
+            if f == 'juega':   # lo que lleva cada uno se ve igual en los dos celulares
+                for _ in range(30):
+                    a, b = vs(A), vs(B)
+                    if len(a) == 2 and a == b[::-1]: break
+                    A.wait_for_timeout(100)
+                assert len(a) == 2 and a == b[::-1], (g, a, b); print(f'  marcador en vivo de {g}: {a}')
+            if primera:
+                A.locator('.tiros button').nth(1).click(); B.wait_for_function("document.querySelector('#pista').textContent.includes('te tiró un huevo') && document.querySelector('.suelto')", timeout=3000); print('  le cae el huevo: OK')
+            jugar(B, g, f, 'B')
     A, B = movil('A', False), movil('B', True)
-    A.goto(URL); A.wait_for_timeout(600); foto(A, '00-inicio-vacio'); A.click('[data-v=marcador]'); foto(A, '01-marcador-vacio'); A.click('[data-v=lista]'); foto(A, '02-lista')
-    primero = True
-    for g in ELEGIDOS:
-        A.goto(URL); A.click('[data-v=lista]'); A.click(f'[data-g={g}]'); foto(A, f'{g}-modo'); A.click('#turnos')
-        if primero: A.fill('#nombre', 'Ana'); foto(A, '03-perfil'); A.click('#ok')
-        foto(A, f'{g}-reglas'); A.click('#ya'); trampa = g in ('minas', 'mentira', 'penal', 'naval', 'palabra')
-        jugar(A, g, 'prepara' if trampa else 'juega', 'A'); A.wait_for_selector('#cs', timeout=30000)
-        if primero: foto(A, '04-castigo')
-        A.fill('#pulla', 'Vas a caer'); A.click('#ok'); foto(A, '05-enviar'); l1 = enlace(A)
-        B.goto('about:blank'); B.goto(l1); foto(B, '06-reto'); B.click('#ok')
-        if primero: B.fill('#nombre', 'Leo'); B.click('#ok'); primero = False
-        B.click('#ya'); jugar(B, g, 'juega', 'B')
-        if trampa:
-            B.click('#v'); jugar(B, g, 'prepara', 'B'); foto(B, '07-devuelve'); l2 = enlace(B)
-            A.goto('about:blank'); A.goto(l2); A.click('#ok'); A.click('#ya'); jugar(A, g, 'juega', 'A'); ult, otro = A, B
-        else: ult, otro = B, A
-        ult.wait_for_selector('.fin', timeout=30000); foto(ult, f'{g}-final1'); r1 = ult.locator('.fin h1').inner_text(); ult.click('#av'); l3 = enlace(ult)
-        otro.goto('about:blank'); otro.goto(l3); otro.wait_for_selector('.fin'); foto(otro, f'{g}-final2'); r2 = otro.locator('.fin h1').inner_text()
-        print(f'{g:8} {r1:16} {"IGUAL" if r1 == r2 else "DISTINTO: " + r2}')
-        if r1 != r2: errores.append(f'{g}: resultado distinto en cada móvil')
-        # Volver a abrir enlaces ya usados no debe dejar repetir ni contar dos veces.
-        B.goto('about:blank'); B.goto(l1); assert B.locator('.fin').count() == 1, 'B puede repetir'
-    marc = []
-    for p, n in ((A, 'A'), (B, 'B')) if ELEGIDOS else ():
-        p.goto(URL); p.wait_for_timeout(300); foto(p, f'08-inicio-{n}'); marc.append(p.locator('.tanteo b').all_inner_texts()); p.click('[data-v=marcador]'); foto(p, f'09-marcador-{n}')
-    if marc: print('Marcador A', marc[0], '· Marcador B', marc[1])
-    if marc and marc[0] != marc[1][::-1]: errores.append('los marcadores no cuadran')
-    if QUE in ('extra', 'todo'):
-        # Los dos en el mismo móvil
-        C = movil('C', False); C.goto(URL); C.click('[data-v=lista]'); C.click('[data-g=minas]'); C.click('#turnos'); C.fill('#nombre', 'Uno'); C.click('#ok'); C.click('#ya'); jugar(C, 'minas', 'prepara', 'A'); C.click('#ok'); C.click('#mesa'); C.fill('#nombre', 'Dos'); C.click('#ok'); foto(C, '10-pasa')
-        C.click('#ok'); C.click('#ya'); jugar(C, 'minas', 'juega', 'B'); C.click('#v'); jugar(C, 'minas', 'prepara', 'B'); C.click('#ok'); C.click('#ya'); jugar(C, 'minas', 'juega', 'A'); C.wait_for_selector('.fin'); print('Mismo móvil:', C.locator('.fin h1').inner_text())
-        # Enlaces rotos o manipulados
-        for malo in ('abcdefgh.xxxx', 'hola.', 'abcdefgh.' + 'A' * 60, '<img>.a.b'):
-            C.goto('about:blank'); C.goto(URL + '#' + malo); assert 'malogrado' in C.locator('main h1').inner_text(), malo
-        print('Enlaces rotos: bien avisados')
-    nav.close()
-print('Se sale de ancho:', [m for m in medidas if m[1] > 0 and m[0] != 'mensaje'] or 'nada')
-print('Hay que bajar (px):', sorted({(m[0], m[2]) for m in medidas if m[2] > 0}) or 'nada')
-print('Mensaje de WhatsApp más largo:', max([m[1] for m in medidas if m[0] == 'mensaje'] or [0]), 'letras')
-print('ERRORES:', errores or 'ninguno'); sys.exit(bool(errores))
+    if QUE == 'pausa': A.add_init_script("window.WebSocket=class{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=3;this.onclose&&this.onclose()},100)}send(){}close(){}}")
+    if QUE == 'antes':   # dos que ya jugaban con la versión anterior: caen en la misma sala sin link
+        for p, yo, el, n in ((A, 'aaaaabbbbb', 'cccccddddd', 'Ana'), (B, 'cccccddddd', 'aaaaabbbbb', 'Leo')):
+            p.goto(URL + 'README.md'); p.evaluate("s=>localStorage.setItem('pique1',s)", json.dumps({'yo': {'u': yo, 'n': n, 'm': 0 if n == 'Ana' else 1}, 'int': {'x': 1}, 'sala': {'cod': 'zz', 'rol': 0}, 'riv': {el: {'g': 2 if n == 'Ana' else 1, 'p': 1 if n == 'Ana' else 2, 'e': 0, 'n': 'Leo' if n == 'Ana' else 'Ana', 'm': 1, 'ts': 5}, 'mesa:pepexxxx': {'g': 1, 'p': 0, 'e': 0, 'n': 'Pepe', 'm': 2, 'ts': 9}}, 'duelos': {'abcdefgh': {'P': {'id': 'abcdefgh', 'g': 'ojo', 'p': [None, None], 'd': []}, 'est': 'enviado', 'ts': 3}}}))
+            p.goto(URL)
+        juntos(A, B); foto(A, 'antes'); assert A.locator('.tanteo b').all_inner_texts() == ['2', '1']; A.goto('about:blank'); A.goto(URL + '#abcdefgh.xyz'); assert 'link es de antes' in A.inner_text('main'); foto(A, 'antes-link'); A.click('#ok'); juntos(A, B); print('los de antes entran solos y el link viejo avisa: OK')
+        print('ERRORES:', errores or 'ninguno'); sys.exit()
+    A.goto(URL); foto(A, 'portada'); A.click('#ir'); foto(A, 'perfil'); perfil(A, 'Ana', 0); A.wait_for_selector('#wa'); url = enlace(A); assert A.locator('nav [data-v=lista]').is_disabled(); A.wait_for_timeout(400); foto(A, 'sala-espera')
+    if QUE == 'pausa':
+        A.wait_for_function("document.querySelector('#red').textContent.startsWith('No conecta')", timeout=25000); foto(A, 'pausa'); print('avisa que no conecta: OK'); print('ERRORES:', errores or 'ninguno'); sys.exit()
+    B.goto(url); foto(B, 'invitado'); B.click('#ir'); perfil(B, 'Leo <b>', 0 if QUE == 'pedidos' else 1); juntos(A, B); foto(A, 'sala-A'); foto(B, 'sala-B'); print('entran los dos antes de elegir juego: OK')
+    if QUE in ('sala', 'frente'):
+        for i, g in enumerate(LISTA):
+            p, q = (A, B) if i % 2 == 0 else (B, A)
+            if i: p.click('#cam')
+            else: p.click('nav [data-v=lista]')
+            pide(p, g)
+            if i: q.wait_for_selector('#si', timeout=9000); foto(q, 'pide'); q.click('#si')
+            arranque(A, B); foto(q, f'{g}-reglas')
+            if QUE == 'frente':
+                robots()
+                for k in range(3): A.wait_for_timeout(3300); foto(A, f'{g}-A{k}'); foto(B, f'{g}-B{k}')
+            else:
+                A.click('#ok'); A.wait_for_timeout(300); B.click('#ok')
+                for x in (A, B): x.wait_for_selector('.jugando', timeout=9000)
+                jueguen(g, i == 0)
+            acaba(); robots(False); foto(A, f'{g}-finA'); foto(B, f'{g}-finB'); c = cuenta(); assert sum(c) == i + 1, c; A.wait_for_function("c=>[...document.querySelectorAll('#vs b')].map(b=>+b.textContent).join()===c", arg=','.join(map(str, c[:2])), timeout=4000); print(f'{g}: OK')
+    else:
+        g = LISTA[0] if LISTA else 'ykp'
+        if QUE != 'pedidos': A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
+        if QUE == 'vuelve':
+            A.click('#ok'); B.click('#ok')
+            for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
+            def regresa(p): p.goto('about:blank'); p.goto(URL)
+            # A ya armó y cierra; B cierra a medio armar; luego B termina y se va antes de ver el final.
+            jugar(A, g, 'prepara', 'A'); A.wait_for_selector('.espera'); A.goto('about:blank'); regresa(B); B.wait_for_timeout(1500); foto(B, 'vuelve-solo'); regresa(A)
+            B.wait_for_selector('.jugando', timeout=9000); jugar(B, g, 'prepara', 'B')
+            for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
+            print('A no repite su trampa: OK'); jugar(B, g, 'juega', 'B'); B.wait_for_selector('.espera'); B.wait_for_timeout(600); B.goto('about:blank')
+            jugar(A, g, 'juega', 'A'); A.wait_for_selector('.fin', timeout=9000); print('A ve el final aunque B se fue: OK'); regresa(B); acaba(15000); assert sum(cuenta()) == 1
+            for p in (A, B): p.goto('about:blank')
+            regresa(A); regresa(B); juntos(A, B); assert sum(cuenta()) == 1; print('vuelven a la sala con la cuenta igual: OK')
+        elif QUE == 'recarga':
+            robots(); A.wait_for_timeout(6500); B.reload(); B.wait_for_selector('.arranque', timeout=12000); arranque(A); robots(); r = acaba(); assert 'Leo <b> se salió y volvió' in r, r; assert sum(cuenta()) == 1; foto(A, f'recarga-{g}'); print('vuelve solo a la partida y sale ampayado: OK')
+        elif QUE == 'corte':     # se corta la señal de uno en plena partida, dos veces
+            robots()
+            for p, s in ((B, 4000), (A, 2500)):
+                p.wait_for_timeout(5500); p.evaluate("(ms)=>{const c=sala.conecta.bind(sala);sala.conecta=()=>{};sala.ws.close();const s=sala;setTimeout(()=>{s.conecta=c;c()},ms)}", s)
+            acaba(); cuenta(); print('se recupera del corte: OK')
+        elif QUE == 'tercero':
+            C = movil('C', False); C.goto(url); C.click('#ir'); perfil(C, 'Colado', 2); C.wait_for_function("document.body.textContent.includes('ya está ocupada')", timeout=15000); foto(C, 'tercero'); C.click('#ok'); assert C.locator('#ir').inner_text() == 'Crear una sala'; print('al tercero no lo deja entrar: OK'); robots(); acaba(); cuenta()
+        elif QUE == 'salir':
+            robots(); A.wait_for_timeout(5500); robots(False); A.click('#salir'); B.wait_for_function("document.body.textContent.includes('arrugó')", timeout=8000); juntos(A, B); foto(B, 'salir'); assert sum(cuenta()) == 0
+            A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
+            B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-r]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+        elif QUE == 'pedidos':   # misma máscara, los dos piden a la vez, revancha y cambio de juego
+            assert len({p.evaluate('S.yo.m') for p in (A, B)}) == 2; print('no quedan con la misma máscara: OK')
+            for p, x in ((A, 'ykp'), (B, 'penal')): p.click('nav [data-v=lista]'); p.click(f"[data-cat=\"0\"]"); p.click(f'[data-g={x}]')
+            A.evaluate("document.querySelector('#ok').click()"); B.evaluate("document.querySelector('#ok').click()"); A.wait_for_timeout(1500); a, b = [p.evaluate('[sala.P.id,sala.P.g,sala.P.c]') for p in (A, B)]; assert a == b, (a, b); robots(); acaba(); robots(False); print('los dos pidieron a la vez y quedó uno solo:', a[1])
+            A.click('#rev'); B.wait_for_selector('#si', timeout=8000); foto(B, 'pide-revancha'); B.click('#si'); [p.wait_for_selector('.jugando', timeout=9000) for p in (A, B)]; robots(); acaba(); robots(False); assert sum(cuenta()) == 2
+            A.evaluate("document.querySelector('#rev').click()"); B.evaluate("document.querySelector('#rev').click()"); [p.wait_for_selector('.jugando', timeout=9000) for p in (A, B)]; robots(); acaba(); robots(False); assert sum(cuenta()) == 3; print('revancha pedida por uno y por los dos a la vez: OK')
+            B.click('nav [data-v=marcador]') if B.locator('nav').is_visible() else B.click('#salir'); juntos(B); A.click('#cam'); B.click('nav [data-v=marcador]'); pide(A, 'cuatro'); arranque(A, B); print('el reto te llega aunque estés en otra pestaña: OK')
+        elif QUE == 'marcador':
+            robots(); acaba(); robots(False); [p.click('#salir') for p in (A, B)]; juntos(A, B); [p.click('nav [data-v=marcador]') for p in (A, B)]; foto(B, 'marcador-B')
+            A.click('.deudas button'); A.wait_for_timeout(250); [p.wait_for_function("!document.querySelector('.deudas')", timeout=6000) for p in (A, B)]; print('la deuda pagada se borra en los dos: OK')
+            A.click('[data-d]'); foto(A, 'marcador-viejo'); A.click('#vol'); assert A.locator('.versus').count()
+            A.evaluate("()=>{const [u,r]=Object.entries(S.riv)[0],P={id:'abcdefgh',g:'hilo',s:'x',c:'Algo <b>',x:'',i:[0,0],p:[S.yo,{u,n:r.n,m:r.m}],d:[[200,1],[300,0]]};registra(P,[],0,resultado(P,[]));marcador()}")
+            B.wait_for_function("document.querySelectorAll('.ultimos li').length===2", timeout=6000); foto(B, 'marcador-llega'); cuenta(); assert B.locator('.deudas li').count() == 1; print('el resultado que faltaba llega solo: OK')
+            A.evaluate("""()=>{const [u,r]=Object.entries(S.riv)[0],q=[S.yo,{u,n:'<img src=x onerror=window.MAL=1>',m:1}],h='<img src=x onerror=window.MAL=1>';
+              sala.manda('est',{r:['9',{},-4],pag:['__proto__',7,null],d:[null,{P:{id:h,g:'ya',p:q,v:{}}},{P:{id:'zzzzzzzz',g:'ya',s:h,c:h,p:q,v:{pts:[h,0],gana:0,det:[]}}},{P:{id:'yyyyyyyy',g:'stop',s:h,c:h,p:q,i:[h,2],v:{pts:[30,10],gana:0,uni:h,det:[[h,h,h,h]]}}},{P:{id:'xxxxxxxx',g:'constructor',p:q}}]});sala.envia({t:'mira',g:h});sala.envia({t:'tira',k:h});sala.envia({t:'va',va:{k:h,v:h,y:h}});sala.manda('jue',{id:'aaaaaaaa',g:'__proto__',s:'',c:'',n:99});sala.manda('non',{n:h})}""")
+            B.wait_for_timeout(1500); assert B.evaluate('vista') == 'marcador'; B.evaluate("()=>{final(S.duelos.yyyyyyyy.P,[],S.duelos.yyyyyyyy.rol)}"); B.wait_for_timeout(300); foto(B, 'marcador-malo'); assert not B.evaluate("window.MAL") and not B.evaluate("'zzzzzzzz' in S.duelos")
+            A.evaluate("sala.manda('jue',{id:'aaaaaaab',g:'torres',s:'q',c:'<img src=x onerror=window.MAL=1>',n:(S.sala.n||0)+1})"); arranque(B); B.wait_for_timeout(400); assert not B.evaluate("window.MAL"); print('lo malogrado se ignora y nada se cuela: OK')
+sobra = [m for m in medidas if m[1] > 0 or m[2] > 0]
+print('hay que bajar en:', sobra or 'ninguna'); print('ERRORES:', errores or 'ninguno')

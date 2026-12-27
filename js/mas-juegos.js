@@ -24,37 +24,8 @@ const limpiaPalabra = t => t.toUpperCase().replace(/Ñ/g, '\u0001').normalize('N
 JUEGOS.push(
   {
     id: 'penal', nom: 'Penales', tipo: 'trampa', lema: 'Mira para un lado y patea para el otro. O no.',
-    reglas: ['Pateas 5 penales: eliges a dónde va la pelota y para dónde miras.', 'Tu rival tapa: solo ve para dónde miras y se lanza.', 'Después cambian. Si empatan, decide el último penal distinto.'],
+    reglas: ['Uno patea y el otro tapa, al mismo tiempo.', 'El que tapa ve en vivo para dónde miras. Floréalo.', 'Si empatan, hay muerte súbita.'],
     icono: '<circle cx="32" cy="34" r="24"/><path d="M32 22l11 8-4 13H25l-4-13z" fill="var(--papel)"/><path d="M32 22V11M43 30l11-4M39 43l7 10M25 43l-7 10M21 30l-11-4" stroke="var(--papel)" stroke-width="4"/>',
-    preparar(el, r, fin) {
-      const tiro = [], ojos = [];
-      const paso = i => {
-        if (i === 5) return fin([tiro, ojos]);
-        let t = -1, o = 1;
-        el.innerHTML = `${rondas(5, i)}<h2>¿A dónde pateas?</h2>${arco()}<p>¿Y para dónde miras?</p><div class="tres">${['Izquierda', 'Centro', 'Derecha'].map((x, k) => `<button data-o="${k}">${x}</button>`).join('')}</div><p id="nota" class="nota">Toca el arco para elegir.</p><button class="grande" id="ok" disabled>Patear</button>`;
-        const pinta = () => {
-          $$('[data-z]', el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.z === t)); $$('[data-o]', el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.o === o));
-          if (t >= 0) { $('#ok', el).disabled = false; $('#nota', el).textContent = t === o ? 'Miras y pateas al mismo lado. ¡Qué tal raza!' : `Miras ${LADOS[o]} y pateas ${LADOS[t]}.`; }
-        };
-        $$('[data-z]', el).forEach(b => b.onclick = () => { t = +b.dataset.z; pinta(); }); $$('[data-o]', el).forEach(b => b.onclick = () => { o = +b.dataset.o; pinta(); });
-        $('#ok', el).onclick = () => { tiro.push(t); ojos.push(o); paso(i + 1); }; pinta();
-      };
-      paso(0);
-    },
-    responder(el, [tiro, ojos], r, fin, rival) {
-      const j = []; let goles = 0;
-      const paso = i => {
-        if (i === 5) return fin(j);
-        el.innerHTML = `${rondas(5, i)}<div class="mesa">${mascara(rival.m, ['izq', 'cen', 'der'][ojos[i]], 'media')}<div class="bocadillo"><b>${esc(rival.n)}</b> mira ${LADOS[ojos[i]]}.</div></div><div id="a">${arco()}</div><h2 id="tit">¿A dónde te lanzas?</h2><p class="nota" id="nota">Goles que te metieron: ${goles}</p><button class="grande" id="ok" disabled>Toca el arco</button>`;
-        $$('[data-z]', el).forEach(b => b.onclick = async () => {
-          const z = +b.dataset.z, gol = z !== tiro[i]; j.push(z); if (gol) goles++;
-          $('#a', el).innerHTML = arco(tiro[i], z); $$('[data-z]', el).forEach(x => x.disabled = true); await espera(450);
-          $('#tit', el).textContent = gol ? '¡Golazo!' : '¡Tapadón!'; $('#nota', el).textContent = `Pateó ${LADOS[tiro[i]]}. Van ${goles}.`;
-          const ok = $('#ok', el); ok.disabled = false; ok.textContent = i < 4 ? 'Siguiente penal' : 'Seguir'; ok.onclick = () => paso(i + 1);
-        });
-      };
-      paso(0);
-    },
     valeTrampa: t => Array.isArray(t) && enteros(t[0], 5, 0, 2) && enteros(t[1], 5, 0, 2),
     valeJugada: j => enteros(j, 5, 0, 2),
     cuenta(P) {
@@ -64,21 +35,8 @@ JUEGOS.push(
   },
   {
     id: 'ykp', nom: 'Yan ken po', tipo: 'duelo', lema: 'Cinco manos en secreto y una es tu fija.',
-    reglas: ['Armas tus 5 manos de una sola vez.', 'Cada mano la usas 2 veces nomás.', 'Marca tu fija: si la ganas, vale 3 puntos. Las demás, 1.'],
+    reglas: ['Los dos eligen y se destapa a la vez.', 'Tienen 6 segundos por mano.', 'Gana el que llega a 3.'],
     icono: MANO[2],
-    hacer(el, r, fin) {
-      const m = []; let t = 0;
-      el.innerHTML = `<h2>Arma tus 5 manos</h2><div class="manos" id="s"></div><p class="nota">Toca «×3» en tu fija. Toca una mano para sacarla.</p><div class="tres" id="q">${MANOS.map((x, k) => `<button class="mano" data-k="${k}">${mano(k)}${x}</button>`).join('')}</div><button class="grande" id="ok" disabled></button>`;
-      const pinta = () => {
-        $('#s', el).innerHTML = [0, 1, 2, 3, 4].map(i => `<div><button class="hueco" data-i="${i}" aria-label="Mano ${i + 1}: ${m[i] == null ? 'vacía' : MANOS[m[i]]}">${m[i] == null ? i + 1 : mano(m[i])}</button><button class="triple" data-t="${i}" aria-pressed="${i === t}" aria-label="La mano ${i + 1} vale triple">×3</button></div>`).join('');
-        $$('[data-i]', el).forEach(b => b.onclick = () => { if (+b.dataset.i < m.length) { m.splice(+b.dataset.i, 1); pinta(); } });
-        $$('[data-t]', el).forEach(b => b.onclick = () => { t = +b.dataset.t; pinta(); });
-        $$('[data-k]', el).forEach(b => b.disabled = m.length === 5 || m.filter(x => x === +b.dataset.k).length > 1);
-        $('#ok', el).disabled = m.length < 5; $('#ok', el).textContent = m.length < 5 ? `Te faltan ${5 - m.length}` : '¡Yan ken po!';
-      };
-      $$('[data-k]', el).forEach(b => b.onclick = () => { m.push(+b.dataset.k); pinta(); });
-      $('#ok', el).onclick = () => fin({ m, t }); pinta();
-    },
     vale: d => d && enteros(d.m, 5, 0, 2) && [0, 1, 2].every(k => d.m.filter(x => x === k).length < 3) && Number.isInteger(d.t) && d.t >= 0 && d.t < 5,
     cuenta(P) {
       const pts = [0, 0], [a, b] = P.d;
@@ -217,4 +175,3 @@ JUEGOS.push(
   },
 );
 JUEGOS.forEach(j => { JUEGO[j.id] = j; });
-const DE_MALICIA = ['minas', 'mentira', 'torres', 'penal', 'ykp', 'naval', 'palabra'];
