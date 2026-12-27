@@ -2,6 +2,8 @@
 medidas, carpeta = [], [None]
 
 def foto(p, n):
+    # Se mide con las animaciones de entrada ya terminadas.
+    p.evaluate("()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect.getComputedTiming().endTime<1600).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,1500))])")
     r = p.evaluate("()=>{const m=document.querySelector('main');return [m.scrollWidth-m.clientWidth,m.scrollHeight-m.clientHeight]}")
     medidas.append((n, *r))
     if carpeta[0]: p.screenshot(path=str(carpeta[0] / f'{n}.png'))

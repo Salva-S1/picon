@@ -13,7 +13,7 @@ class Mudo(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Mudo, directory=str(RAIZ)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'  # PICON_URL: probar la página publicada
+URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'  # PICON_URL: probar la página publicada; PICON_MOV=1: con las animaciones puestas
 errores = []
 
 carpeta[0] = CAP
@@ -24,7 +24,7 @@ def enlace(p):
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     def movil(nombre, oscuro):
-        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE')
+        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if os.environ.get('PICON_MOV') else 'reduce')
         p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
     A, B = movil('A', False), movil('B', True)
     A.goto(URL); A.wait_for_timeout(600); foto(A, '00-inicio-vacio'); A.click('[data-v=marcador]'); foto(A, '01-marcador-vacio'); A.click('[data-v=lista]'); foto(A, '02-lista')

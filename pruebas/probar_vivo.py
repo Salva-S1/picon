@@ -1,8 +1,8 @@
 """Modo en vivo: dos celulares simulados juegan A LA VEZ, conectados por Supabase de verdad.
-   Uso: python pruebas/probar_vivo.py <ya|penal|ykp|corte|recarga|tercero|salir|pausa> [carpeta_de_capturas]
+   Uso: python pruebas/probar_vivo.py <ya|penal|ykp|corte|recarga|tercero|salir|pausa|marcador> [carpeta_de_capturas]
         python pruebas/probar_vivo.py sala:torres,ojo      los que cada uno juega por su lado, seguidos en la misma sala
         python pruebas/probar_vivo.py vuelve:naval         cada uno cierra la página en un momento distinto y vuelve
-   Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada."""
+   Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, time
 from playwright.sync_api import sync_playwright
 from jugadas import foto, jugar, medidas, carpeta
@@ -31,7 +31,7 @@ PRUEBA, _, JUEGOS_V = QUE.partition(':')
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     def movil(nombre, oscuro):
-        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE')
+        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if os.environ.get('PICON_MOV') else 'reduce')
         p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
     def perfil(p, nombre, m):
         p.click(f'[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
@@ -49,7 +49,9 @@ with sync_playwright() as pw:
         if PRUEBA not in ('sala', 'vuelve'): A.evaluate(ROBOT, 230); B.evaluate(ROBOT, 420)
         def acaba(ms=110000):
             r = []
-            for p in (A, B): p.wait_for_selector('.fin', timeout=ms); r.append(p.evaluate("()=>[...document.querySelectorAll('.fin h1,.fin .esquinas b,.fin .fila,.fin .pena')].map(e=>e.textContent).join('|')"))
+            for p in (A, B): p.wait_for_selector('.fin', timeout=ms)
+            if os.environ.get('PICON_MOV'): A.wait_for_timeout(1200)   # los puntajes suben desde cero
+            for p in (A, B): r.append(p.evaluate("()=>[...document.querySelectorAll('.fin h1,.fin .esquinas b,.fin .fila,.fin .pena')].map(e=>e.textContent).join('|')"))
             assert r[0] == r[1], r; print('mismo resultado en los dos:', r[0][:150]); return r[0]
         def marcadores():
             A.wait_for_timeout(700); a, b = [p.evaluate("()=>Object.values(S.riv).map(r=>[r.g,r.p,r.e])[0]") for p in (A, B)]
@@ -76,8 +78,18 @@ with sync_playwright() as pw:
                 else:
                     for f in ('prepara', 'juega') if g in TRAMPA else ('juega',):
                         for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
-                        jugar(A, g, f, 'A'); A.wait_for_selector('.espera', timeout=9000); foto(A, f'v-{g}-{f}-espera'); B.wait_for_function("!document.querySelector('#pista').hidden", timeout=5000); foto(B, f'v-{g}-{f}-pista'); jugar(B, g, f, 'B')
-                acaba(50000); foto(B, f'v-{g}-fin'); assert sum(marcadores()) == i + 1; print(f'{g}: OK')
+                        jugar(A, g, f, 'A'); A.wait_for_selector('.espera', timeout=9000); foto(A, f'v-{g}-{f}-espera'); B.wait_for_function("!document.querySelector('#pista').hidden", timeout=5000); foto(B, f'v-{g}-{f}-pista')
+                        if f == 'juega':   # lo que lleva cada uno se ve igual en los dos celulares
+                            vs = lambda p: p.evaluate("()=>[...document.querySelectorAll('#vs b')].map(b=>b.textContent)")
+                            for _ in range(30):
+                                a, b = vs(A), vs(B)
+                                if len(a) == 2 and a == b[::-1]: break
+                                A.wait_for_timeout(100)
+                            assert len(a) == 2 and a == b[::-1], (g, a, b); print(f'  marcador en vivo de {g}: {a}')
+                        if not i:
+                            A.locator('.tiros button').nth(1).click(); B.wait_for_function("document.querySelector('#pista').textContent.includes('te tiró un huevo') && document.querySelector('.suelto')", timeout=3000); B.wait_for_timeout(250); foto(B, f'v-{g}-{f}-tiro'); foto(A, f'v-{g}-{f}-lanza'); print('  le cae el huevo: OK')
+                        jugar(B, g, f, 'B')
+                acaba(50000); foto(B, f'v-{g}-fin'); assert sum(marcadores()) == i + 1; A.wait_for_timeout(700); r = A.evaluate("()=>[[...document.querySelectorAll('#vs b')].map(b=>+b.textContent),Object.values(S.riv).map(r=>[r.g,r.p])[0]]"); assert r[0] == r[1], r; print(f'{g}: OK')
         elif PRUEBA == 'vuelve':
             g = LISTA[0]; A.click('#ok'); B.click('#ok')
             for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
@@ -93,6 +105,20 @@ with sync_playwright() as pw:
             regresa(A); regresa(B); acaba(15000); A.click('#rev'); B.click('#si', timeout=8000)
             for p in (A, B): p.wait_for_selector('.jugando', timeout=12000)
             print('volver y seguir con la revancha: OK')
+        elif QUE == 'marcador':   # los dos en la pestaña Marcador, sin sala: se ponen al día solos
+            acaba(); B.click('#salir')
+            A.wait_for_function("document.body.textContent.includes('se salió')", timeout=8000); A.click('#ok')
+            for p in (A, B): p.evaluate('clearInterval(window.__r)'); p.wait_for_function("document.querySelector('.tanteo .conectado')&&!document.querySelector('.tanteo .conectado').hidden", timeout=15000)
+            foto(A, 'v-marcador-inicio'); [p.click('[data-v=marcador]') for p in (A, B)]; B.wait_for_function("!document.querySelector('.versus .conectado').hidden"); foto(B, 'v-marcador-B'); print('se conectan solos: OK')
+            A.click('.deudas button'); A.wait_for_timeout(250); foto(A, 'v-marcador-pago'); B.wait_for_function("!document.querySelector('.deudas')", timeout=6000); A.wait_for_function("!document.querySelector('.deudas')", timeout=6000); print('la deuda pagada se borra en los dos: OK')
+            A.evaluate("()=>{const [u,r]=Object.entries(S.riv)[0],P={id:'abcdefgh',g:'ya',s:'x',c:'Algo <b>',x:'',i:[0,0],p:[S.yo,{u,n:r.n,m:r.m}],d:[[200,200,200,200,200],[300,300,300,300,300]]};registra(P,[],0,resultado(P,[]));marcador()}")
+            B.wait_for_function("document.querySelectorAll('.ultimos li').length===2", timeout=6000); B.wait_for_timeout(300); foto(B, 'v-marcador-llega'); marcadores(); assert B.locator('.deudas li').count() == 1; print('el resultado que faltaba llega solo: OK')
+            A.evaluate("""()=>{const [u,r]=Object.entries(S.riv)[0],q=[S.yo,{u,n:'<img src=x onerror=window.MAL=1>',m:1}],h='<img src=x onerror=window.MAL=1>';
+              vinculo.manda('est',{r:['9',{},-4],pag:['__proto__',7,null],d:[null,{P:{id:h,g:'ya',p:q,v:{}}},{P:{id:'zzzzzzzz',g:'ya',s:h,c:h,p:q,v:{pts:[h,0],gana:0,det:[]}}},{P:{id:'yyyyyyyy',g:'ya',s:h,c:h,p:q,v:{pts:[3,1],gana:0,uni:h,det:[[h,h,h,h]]}}},{P:{id:'xxxxxxxx',g:'constructor',p:q}}]});vinculo.manda('reto','hola.mundo')}""")
+            B.wait_for_timeout(1500); B.evaluate("()=>{final(S.duelos.yyyyyyyy.P,[],S.duelos.yyyyyyyy.rol,false)}"); B.wait_for_timeout(300); assert not B.evaluate("window.MAL") and not B.evaluate("'zzzzzzzz' in S.duelos"); B.click('#marca'); print('lo malogrado se ignora y nada se cuela: OK')
+            A.click('[data-v=lista]'); A.click('[data-g=torres]'); A.wait_for_timeout(300); A.click('#vivo'); A.click('#ok'); B.wait_for_function("document.body.textContent.includes('te reta en vivo a')", timeout=6000); foto(B, 'v-marcador-reto'); B.click('#ok')
+            for p in (A, B): p.wait_for_selector('.arranque', timeout=12000)
+            print('el reto aparece sin link: OK')
         elif QUE == 'corte':     # se corta la señal de uno en plena partida, dos veces
             for p, s in ((B, 4000), (A, 2500)):
                 p.wait_for_timeout(5500); p.evaluate("(ms)=>{const c=sala.conecta.bind(sala);sala.conecta=()=>{};sala.ws.close();const s=sala;setTimeout(()=>{s.conecta=c;c()},ms)}", s)

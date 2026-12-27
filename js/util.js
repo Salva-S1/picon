@@ -76,7 +76,7 @@ function cara(i, gesto = 'normal') {
     <g fill="${m.b}">${FRENTE[m.f]}<path d="M18 74q0-22 22-22 16 0 20 14 4-14 20-14 22 0 22 22 0 20-20 20-16 0-22-13-6 13-22 13-20 0-20-20z"/>
     <path d="M36 108q0-14 24-14t24 14-24 17-24-17z"/></g>
     <g fill="${m.c}"><path d="M24 74q0-16 16-16 17 0 17 16 0 14-17 14-16 0-16-14zM96 74q0-16-16-16-17 0-17 16 0 14 17 14 16 0 16-14z"/></g>
-    ${ojos}${boca}`;
+    <g class="ojos">${ojos}</g>${boca}`;
 }
 const mascara = (i, gesto, clase = '') => `<svg class="mascara ${clase}" viewBox="0 0 120 140" aria-hidden="true">${cara(i, gesto)}</svg>`;
 
@@ -84,12 +84,12 @@ const mascara = (i, gesto, clase = '') => `<svg class="mascara ${clase}" viewBox
 function ring(m1, m2, g1 = 'normal', g2 = 'normal') {
   const cuerpo = (i, x, vuelta) => { const m = MASCARAS[i] || MASCARAS[0]; return `<path d="M${x - 92} 330q4-78 60-92l32 14 32-14q56 14 60 92z" fill="#C98455"/><path d="M${x + 26} 240q62 8 66 90h-46z" fill="#000" opacity=".16"/><path d="M${x - 40} 330l12-88 14 6 2 82zM${x + 40} 330l-12-88-14 6-2 82z" fill="${m.a}"/>`; };
   return `<svg class="ring" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Dos luchadores enmascarados cara a cara en un ring">
-    <path d="M60 0h70l90 300H-60zM340 0h-70l-90 300h280z" fill="var(--foco)"/>
-    <g fill="var(--grada)">${Array.from({ length: 15 }, (_, k) => `<circle cx="${k * 29 - 4}" cy="${168 + (k * 37 % 13)}" r="17"/>`).join('')}<path d="M0 178h400v60H0z"/></g>
+    <g fill="var(--foco)"><path class="foco" d="M60 0h70l90 300H-60z"/><path class="foco otro" d="M340 0h-70l-90 300h280z"/></g>
+    <g class="publico" fill="var(--grada)">${Array.from({ length: 15 }, (_, k) => `<circle cx="${k * 29 - 4}" cy="${168 + (k * 37 % 13)}" r="17" style="--d:${(k * 7 % 5) * -.23}s"/>`).join('')}<path d="M0 178h400v60H0z"/></g>
     <g stroke-width="7" fill="none"><path d="M0 196q200 14 400 0" stroke="#E5322D"/><path d="M0 222q200 14 400 0" stroke="#FFF1CF"/><path d="M0 248q200 14 400 0" stroke="#1557D0"/></g>
     <path d="M0 268h400v32H0z" fill="var(--lona)"/>
-    <g>${cuerpo(m1, 104)}<g transform="translate(24 60) scale(1.340) rotate(4 60 70)">${cara(m1, g1)}</g></g>
-    <g>${cuerpo(m2, 296)}<g transform="translate(376 60) scale(-1.340 1.340) rotate(4 60 70)">${cara(m2, g2)}</g></g>
-    <path d="M200 116l12 21 24-7-7 24 21 12-21 12 7 24-24-7-12 21-12-21-24 7 7-24-21-12 21-12-7-24 24 7z" fill="#1A1210"/>
-    <text x="200" y="178" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="33" fill="#FFC62B">VS</text></svg>`;
+    <g class="pelea">${cuerpo(m1, 104)}<g class="cara" data-m="${m1}" transform="translate(24 60) scale(1.340) rotate(4 60 70)">${cara(m1, g1)}</g></g>
+    <g class="pelea otro">${cuerpo(m2, 296)}<g class="cara" data-m="${m2}" transform="translate(376 60) scale(-1.340 1.340) rotate(4 60 70)">${cara(m2, g2)}</g></g>
+    <g class="versus-estrella"><path d="M200 116l12 21 24-7-7 24 21 12-21 12 7 24-24-7-12 21-12-21-24 7 7-24-21-12 21-12-7-24 24 7z" fill="#1A1210"/>
+    <text x="200" y="178" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="33" fill="#FFC62B">VS</text></g></svg>`;
 }

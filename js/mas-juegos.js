@@ -106,9 +106,9 @@ JUEGOS.push(
       el.innerHTML = `<h2>La flota de ${esc(rival.n)}</h2><p id="nota">Son 3 barcos: uno de 3 y dos de 2.</p><div class="tablero mar">${Array.from({ length: 25 }, (_, i) => `<button class="casilla" aria-label="Casillero ${i + 1}" data-i="${i}"></button>`).join('')}</div><p class="cifra" id="n">0</p><p class="nota">disparos</p><button class="grande" id="ok" disabled>Quedan 3 barcos</button>`;
       $$('.casilla', el).forEach(b => b.onclick = () => {
         const i = +b.dataset.i; if (dado.has(i) || c.every(x => dado.has(x))) return;
-        dado.add(i); $('#n', el).textContent = ++n; const s = barcos.find(l => l.includes(i));
+        dado.add(i); $('#n', el).textContent = ++n; const s = barcos.find(l => l.includes(i)); if (s) avance(`${c.filter(x => dado.has(x)).length}/7`, 'bien'); else avance(`${c.filter(x => dado.has(x)).length}/7`);
         if (!s) { b.classList.add('agua'); $('#nota', el).textContent = 'Agua, pe.'; return; }
-        b.classList.add('tocado'); const hundido = s.every(x => dado.has(x)); if (hundido) { s.forEach(x => $(`[data-i="${x}"]`, el).classList.add('hundido')); navigator.vibrate?.(120); }
+        b.classList.add('tocado'); const hundido = s.every(x => dado.has(x)); if (hundido) { s.forEach(x => $(`[data-i="${x}"]`, el).classList.add('hundido')); vibra(120); sacude($('.tablero', el)); golpe(b, '¡HUNDIDO!', { tam: 190 }); } else golpe(b, '¡PUM!', { tam: 105, ms: 600 });
         $('#nota', el).textContent = hundido ? '¡Hundido, causa!' : '¡Le diste!';
         const q = barcos.filter(l => !l.every(x => dado.has(x))).length, ok = $('#ok', el); ok.textContent = q ? `${q === 1 ? 'Queda 1 barco' : `Quedan ${q} barcos`}` : 'Seguir';
         if (!q) { ok.disabled = false; ok.onclick = () => fin([n]); }
@@ -133,9 +133,9 @@ JUEGOS.push(
       el.innerHTML = `<p>${pista ? `Pista de ${esc(rival.n)}: <b>${esc(pista)}</b>` : `${esc(rival.n)} no te dejó pista. Arréglatelas.`}</p><p class="huecos" id="h"></p><p id="vi" class="vidas"></p><div class="teclas">${[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'].map(l => `<button data-l="${l}">${l}</button>`).join('')}</div><button class="grande" id="ok" disabled>Toca una letra</button>`;
       const pinta = () => { $('#h', el).innerHTML = pal.split(' ').map(w => `<span>${[...w].map(l => `<i>${usadas.has(l) || !vidas ? l : '&nbsp;'}</i>`).join('')}</span>`).join(''); $('#vi', el).textContent = vidas === 1 ? 'Te queda 1 vida' : `Te quedan ${vidas} vidas`; };
       $$('[data-l]', el).forEach(b => b.onclick = () => {
-        const l = b.dataset.l; usadas.add(l); b.disabled = true; const bien = pal.includes(l); b.classList.add(bien ? 'si' : 'no'); if (!bien) vidas--; pinta();
+        const l = b.dataset.l; usadas.add(l); b.disabled = true; const bien = pal.includes(l); b.classList.add(bien ? 'si' : 'no'); if (!bien) { vidas--; sacude($('#h', el)); } pinta(); if (bien) salta($('#h', el)); avance(vidas === 1 ? '1 vida' : `${vidas} vidas`, bien ? 'bien' : 'mal');
         const gana = [...pal].every(x => x === ' ' || usadas.has(x)); if (!gana && vidas) return;
-        $$('[data-l]', el).forEach(x => x.disabled = true); $('#vi', el).textContent = gana ? '¡La sacaste!' : 'Te quedaste sin vidas.';
+        $$('[data-l]', el).forEach(x => x.disabled = true); $('#vi', el).textContent = gana ? '¡La sacaste!' : 'Te quedaste sin vidas.'; golpe($('#h', el), gana ? '¡BRAVAZO!' : '¡FUISTE!', { tam: 210, color: gana ? '#FFC62B' : '#FF7A6E' });
         const ok = $('#ok', el); ok.disabled = false; ok.textContent = 'Seguir'; const s = lim(Math.round((Date.now() - ini) / 1000), 0, 9999); ok.onclick = () => fin([vidas, s]);
       });
       pinta();
@@ -160,7 +160,7 @@ JUEGOS.push(
         await new Promise(sigue => {
           let v = 0, reloj, fuera = false; const inf = $('#inf', el), ok = $('#ok', el), tam = () => $('#g', el).setAttribute('transform', `translate(100 167) scale(${.28 + v * .0072}) translate(-100 -167)`); tam();
           const suelta = () => clearInterval(reloj);
-          const cierra = boom => { fuera = true; suelta(); res.push(boom ? 0 : v); inf.disabled = true; ok.disabled = true; $('#nota', el).textContent = boom ? 'Eso pasa por la angurria.' : `Reventaba en ${tope}. ${tope - v < 8 ? '¡Uy, justito!' : tope - v > 30 ? 'Arrugaste.' : ''}`; if (boom) { $('#n', el).textContent = '¡PUM!'; $('#g', el).innerHTML = `<path d="M100 60l10 26 26-12-12 26 28 10-28 10 12 26-26-12-10 28-10-28-26 12 12-26-28-10 28-10-12-26 26 12z" fill="${tipos[k][0]}"/>`; $('#g', el).removeAttribute('transform'); navigator.vibrate?.(200); }
+          const cierra = boom => { fuera = true; suelta(); res.push(boom ? 0 : v); avance(res.reduce((a, b) => a + b), boom ? 'mal' : 'bien'); if (boom) { golpe($('.globo', el), '¡PUM!', { tam: 220, color: '#FF7A6E' }); confeti([tipos[k][0], '#FFF6E0'], 50, centro($('.globo', el))); sacude(el, 7); } else salta($('#n', el)); inf.disabled = true; ok.disabled = true; $('#nota', el).textContent = boom ? 'Eso pasa por la angurria.' : `Reventaba en ${tope}. ${tope - v < 8 ? '¡Uy, justito!' : tope - v > 30 ? 'Arrugaste.' : ''}`; if (boom) { $('#n', el).textContent = '¡PUM!'; $('#g', el).innerHTML = `<path d="M100 60l10 26 26-12-12 26 28 10-28 10 12 26-26-12-10 28-10-28-26 12 12-26-28-10 28-10-12-26 26 12z" fill="${tipos[k][0]}"/>`; $('#g', el).removeAttribute('transform'); vibra(200); }
             setTimeout(() => { ok.disabled = false; ok.textContent = i < 4 ? 'Siguiente globo' : 'Seguir'; ok.onclick = sigue; }, 500); };
           const sopla = () => { if (fuera) return; v++; if (v >= tope) return cierra(true); $('#n', el).textContent = v; ok.disabled = false; tam(); };
           inf.addEventListener('pointerdown', e => { e.preventDefault(); suelta(); sopla(); if (!fuera) reloj = setInterval(sopla, 48); });
@@ -181,8 +181,8 @@ JUEGOS.push(
       el.innerHTML = '<div class="reglas"><p class="cifra enorme" id="c">3</p></div>'; for (const n of [3, 2, 1]) { $('#c', el).textContent = n; await espera(600); }
       let b = 0, m = 0, w, t, tinta, listo = false;
       el.innerHTML = `<div class="barra"><i id="ba"></i></div><h2 id="que"></h2><div class="letrero" id="le"></div><p class="nota" id="nota">&nbsp;</p><div class="colores">${TINTAS.map(([n, c], k) => `<button data-k="${k}" style="background:${c}">${n[0] + n.slice(1).toLowerCase()}</button>`).join('')}</div>`;
-      const nueva = () => { const a = w, z = t; do { w = r.entre(0, 3); t = r.entre(0, 3); } while (w === t || (w === a && t === z)); tinta = r() < .6; $('#que', el).textContent = tinta ? 'Tinta' : 'Palabra'; $('#que', el).className = tinta ? '' : 'otra'; $('#le', el).textContent = TINTAS[w][0]; $('#le', el).style.color = TINTAS[t][1]; };
-      $$('[data-k]', el).forEach(x => pulsa(x, () => { if (listo) return; const bien = +x.dataset.k === (tinta ? t : w); bien ? b++ : m++; $('#nota', el).textContent = `${bien ? 'Bien' : 'Fallaste'}. Vas ${b - m}.`; nueva(); }));
+      const nueva = () => { const a = w, z = t; do { w = r.entre(0, 3); t = r.entre(0, 3); } while (w === t || (w === a && t === z)); tinta = r() < .6; $('#que', el).textContent = tinta ? 'Tinta' : 'Palabra'; $('#que', el).className = tinta ? '' : 'otra'; $('#le', el).textContent = TINTAS[w][0]; anima($('#le', el), [{ scale: .82 }, { scale: 1 }], { duration: 130 }); $('#le', el).style.color = TINTAS[t][1]; };
+      $$('[data-k]', el).forEach(x => pulsa(x, () => { if (listo) return; const bien = +x.dataset.k === (tinta ? t : w); bien ? b++ : m++; avance(b - m, bien ? 'bien' : 'mal'); if (!bien) sacude($('#le', el), 8, 260); $('#nota', el).textContent = `${bien ? 'Bien' : 'Fallaste'}. Vas ${b - m}.`; nueva(); }));
       nueva(); $('#ba', el).animate([{ width: '100%' }, { width: '0%' }], { duration: 30000, fill: 'forwards' }); await espera(30000); listo = true;
       el.innerHTML = `<h2>¡Se acabó!</h2><p class="cifra enorme">${b - m}</p><p>${b} bien y ${m} mal</p><button class="grande" id="ok">Seguir</button>`; $('#ok', el).onclick = () => fin([Math.min(b, 300), Math.min(m, 300)]);
     },
@@ -208,7 +208,7 @@ JUEGOS.push(
           let tarde = setTimeout(() => quita(false), 15000);
           bs.forEach(b => b.onpointerdown = e => { e.preventDefault(); const k = +b.dataset.k; luz(k, 130); clearTimeout(tarde); if (k !== sec[i]) return quita(false); if (++i > nivel) return quita(true); tarde = setTimeout(() => quita(false), 15000); });
         });
-        ms += Date.now() - ini; if (vivo) { nivel++; $('#n', el).textContent = nivel; }
+        ms += Date.now() - ini; if (vivo) { nivel++; $('#n', el).textContent = nivel; salta($('#n', el)); avance(nivel, 'bien'); if (nivel % 5 === 0) golpe($('.focos', el), `¡VAN ${nivel}!`, { tam: 190 }); } else { sacude($('.focos', el), 12); avance(nivel, 'mal'); }
       }
       $('#tit', el).textContent = vivo ? '¡De taquito!' : 'Hasta ahí nomás'; ok.disabled = false; ok.textContent = 'Seguir'; ok.onclick = () => fin([nivel, lim(Math.round(ms / 100), 0, 99999)]);
     },
