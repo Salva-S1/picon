@@ -183,7 +183,7 @@ function cara(i, gesto = 'normal') {
   const e = MASCARAS[k].tam || 1; // los que llevan mucho encima van un poco más chicos, para que entren en el marcador de arriba
   return `<g class="per per${k} g-${g}"><g transform="translate(${(60 - 60 * e).toFixed(1)} ${(138 - 138 * e).toFixed(1)}) scale(${e})">${MASCARAS[k].dibuja(g)}</g></g>`;
 }
-const mascara = (i, gesto, clase = '') => `<svg class="mascara ${clase}" viewBox="0 0 120 140" aria-hidden="true">${cara(i, gesto)}</svg>`;
+const mascara = (i, gesto, clase = '') => `<svg class="mascara ${clase}" data-m="${i}" viewBox="0 0 120 140" aria-hidden="true">${cara(i, gesto)}</svg>`;
 
 // La portada: afiche chicha con rayos de colores, banderines, parlantes, público y los dos personajes.
 function ring(m1, m2, g1 = 'normal', g2 = 'normal') {

@@ -178,8 +178,8 @@ function perfil(listo, def) {
   const suya = elRival()?.m; let sel = def?.m ?? (suya === 0 ? 1 : 0);
   const m = ver(`<h1 class="titulo">Elige tu personaje</h1><div class="mascaras" role="group" aria-label="Personajes">${MASCARAS.map((x, i) => `<button data-m="${i}">${mascara(i)}<span>${x.n}</span></button>`).join('')}</div>
     <label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off" value="${esc(def?.n)}"><button class="grande" id="ok">Listo, vamos</button>`, { clase: 'pagina' });
-  const pinta = () => $$('[data-m]', m).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); pinta();
-  $$('[data-m]', m).forEach(b => b.onclick = () => { sel = +b.dataset.m; pinta(); });
+  const pinta = () => $$('button[data-m]', m).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); pinta();
+  $$('button[data-m]', m).forEach(b => b.onclick = () => { sel = +b.dataset.m; pinta(); });
   $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } navigator.storage?.persist?.().catch(() => {}); listo({ u: nuevoId(10), n, m: sel }); };
 }
 const conPerfil = fn => S.yo ? fn() : perfil(p => { S.yo = p; guarda(); fn(); });

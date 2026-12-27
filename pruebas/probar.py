@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     def movil(nombre, oscuro):
         c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if MOV else 'reduce')
         p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
-    def perfil(p, nombre, m): p.click(f'[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
+    def perfil(p, nombre, m): p.click(f'button[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
     def enlace(p): return re.search(r'http\S+', urllib.parse.unquote(p.locator('#wa').get_attribute('href').split('text=')[1])).group(0)
     def juntos(*ps):
         for p in ps: p.wait_for_selector('.inicio #ir', timeout=15000); p.wait_for_function("vista==='sala'&&conectado()&&document.querySelector('.tanteo .conectado')", timeout=15000)
