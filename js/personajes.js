@@ -430,19 +430,26 @@ const MASCARAS = [
     },
     cuerpo: (x, p) => p(HOMBROS, '#8A3FC9') + p('M-46 56q8-12 16-2 6-12 14-2 8 8 16 2 8 6 16-2 8-10 14 2 8-10 16 2l8 14q-10 12-18 4-8 12-18 4-10 10-18 2-8 8-18-2-10 8-18-4-8 8-18-4z', '#FFD23D') + [[-62, 104, '#E5133A'], [-26, 122, '#19C9B8'], [14, 108, '#E5133A'], [52, 122, '#19C9B8'], [76, 96, '#FFD23D']].map(([x, y, c]) => flor(x, y, c, 8)).join(''),
   },
-  { // Pícara y risueña: sombrero de paño, raya al medio, trenzas largas y la manta cruzada
-    n: 'Paisana Jacaranda', a: '#E5322D', b: '#FF3FA4', c: '#19C9B8', tam: .92,
+  { // Pelo lacio con raya al medio, mechones sueltos, trenzas delgadas, chompa turquesa y la manta amarrada al cuello
+    n: 'Paisana Jacaranda', a: '#19AFC4', b: '#FF2E93', c: '#FFC62B', tam: .95,
     dibuja(g) {
-      const quieta = ['normal', 'izq', 'cen', 'der'].includes(g), P = '#17120F', L = '#D9544A';
-      const larga = parte('trenzon', [72, 86, 100, 114].map((y, i) => pieza(`M${1 + i} ${y}q11-9 ${20 - i} 0 1 11-${10 - i / 2} 15-10-4-${10 - i / 2}-15z`, P) + raya(`M${7 + i} ${y + 4}q5 1 8 6`, 1.8, '#5A4A42')).join('') + pieza('M7 128h12l3 14-9-4-9 4z', '#FF3FA4'));
-      return parte('hombros', pieza('M0 148q4-26 36-31l24 9 24-9q32 5 36 31z', '#E5322D') + pieza('M22 122l16-6 62 32H56z', '#FF3FA4') + raya('M34 119l56 30', 4, '#FFD23D') + raya('M27 122l46 28', 4, '#19C9B8')) + pieza('M60 24C22 24 12 50 15 86l12 8h66l12-8C108 50 98 24 60 24z', P)
-        + pieza('M60 36c28 0 42 15 42 38 0 32-18 56-42 56S18 106 18 74c0-23 14-38 42-38z', '#C98A5C') + pieza('M60 34Q56 54 17 80 8 40 60 26t43 54Q64 54 60 34z', P) + raya('M60 28v10', 2.5, '#C98A5C') + espejo(larga + punto(19, 91, 3.6, '#FFD23D'))
-        + espejo('<circle cx="32" cy="97" r="10" fill="#E2453F" opacity=".6"/>') + `<g class="ojos"><g>${ojo(42, 80, g, { r: 11, p: 5.5 })}</g><g class="guino">${ojo(78, 80, g, { r: 11, p: 5.5 })}</g></g>`
-        + (g === 'pierde' ? cejas(64, g, P, 41, 11, 7) : parte('ceja burla', raya('M29 65q9-10 23-6', 5.5, P)) + parte('ceja burla otra', raya('M91 65q-9-10-23-6', 5.5, P))) + pieza('M51 95q-2-8 5-8 4-4 8 0 7 0 5 8-9 6-18 0z', '#B87648')
-        + (quieta ? parte('boca sonrisa', `<path d="M36 105q24 7 48 0-3 21-24 21t-24-21z" fill="#5E1018" stroke="${L}" stroke-width="4" stroke-linejoin="round"/><path d="M40 108q20 5 40 0l-4 7q-16 4-32 0z" fill="#fff"/><path d="M48 122q12-6 24 0-12 6-24 0z" fill="#F0687A"/>`) : boca(60, 106, g === 'gana' ? 56 : 42, g, { labio: L }))
-        + parte('sombrero', pieza('M-10 40Q-4 26 26 28h68q30-2 36 12-24 10-70 10T-10 40z', '#6E4526') + pieza('M27 34Q24-2 42-6q10-1 18 4 8-5 18-4 18 4 15 40-33 7-66 0z', '#8A5A33') + raya('M42 0q10 2 18 8 8-6 17-8', 3, '#6E4526') + pieza('M27 24q33 8 66 0v11q-33 7-66 0z', '#2A1A12') + raya('M30 30q30 7 60 0', 2.6, '#E5322D'));
+      const quieta = ['normal', 'izq', 'cen', 'der'].includes(g), P = '#17110F', CARA = '#C5845A';
+      const trenza = parte('trenzon', pieza('M15 84q9-5 15 1l-3 13H17z', P) + [98, 108, 118, 128].map(y => pieza(`M16 ${y}q6-7 12 0 0 8-6 11-6-3-6-11z`, P)).join('') + pieza('M18 139h8l3 10H15z', P) + raya('M18 139h8', 4, '#FF2E93'));
+      const franjas = raya('M34 125l20 15', 3.4, '#FFD23D') + raya('M30 130l18 14', 3.4, '#1E8A4C') + raya('M41 122l16 12', 2.6, '#FFF6E0');
+      return parte('hombros', pieza('M-2 148q4-26 38-31l24 6 24-6q34 5 38 31z', '#19AFC4') + pieza('M40 114h40l-6 14H46z', '#FF2E93'))
+        + pieza('M60 4C24 4 10 34 13 70l5 24h84l5-24C110 34 96 4 60 4z', P)
+        + pieza('M60 16c27 0 39 20 39 48 0 14-2 28-7 38-7 15-19 23-32 23s-25-8-32-23c-5-10-7-24-7-38 0-28 12-48 39-48z', CARA)
+        + pieza('M60 10C52 34 34 44 22 78 10 62 12 4 60 4s50 58 38 74C86 44 68 34 60 10z', P) + raya('M60 5v14', 2.6, CARA) + espejo(raya('M50 10Q26 20 20 48M42 28Q30 38 25 54', 2, '#55443C'))
+        + raya('M38 38q-9 20-5 44M43 32q-4 12-4 24', 2.6, P) + raya('M83 40q7 18 3 40', 2.6, P)
+        + espejo('<circle cx="33" cy="88" r="9" fill="#D9483B" opacity=".5"/>' + raya('M44 88q-6 5-7 12', 2.4, '#935433'))
+        + `<g class="ojos"><g>${ojo(43, 66, g, { r: 10.5, p: 5 })}</g><g class="guino">${ojo(77, 66, g, { r: 10.5, p: 5 })}</g></g>`
+        + (g === 'pierde' ? cejas(51, g, P, 42, 11, 5.5) : parte('ceja burla', raya('M31 51q11-9 22-1', 5, P)) + parte('ceja burla otra', raya('M89 49q-11-9-22 1', 5, P)))
+        + pieza('M54 66q0 10-7 15-3 8 6 8 7 4 14 0 9 0 6-8-7-5-7-15', '#B8744B') + raya('M53 86h1M66 86h1', 3)
+        + (quieta ? parte('boca sonrisa', '<path d="M37 96q23-7 46 0 1 26-23 26T37 96z" fill="#5A0F18" stroke="#A8483C" stroke-width="4.500" stroke-linejoin="round"/><path d="M41 98q19-5 38 0l-2 8q-17-4-34 0z" fill="#FFF8E8"/><path d="M46 116q14-9 28 0-14 9-28 0z" fill="#F0687A"/>') : boca(60, 100, g === 'gana' ? 48 : 40, g, { labio: '#A8483C' }))
+        + parte('hombros', espejo(pieza('M20 122q12-6 34 9l2 12q-22-1-36-10z', '#D92B6A') + franjas) + pieza('M50 131q10-6 20 0 4 9-2 14H52q-6-5-2-14z', '#D92B6A') + raya('M53 135l14 7M58 131l12 7', 3, '#FFD23D')) + espejo(trenza);
     },
-    cuerpo: (x, p) => p(HOMBROS, '#E5322D') + espejoC(raya('M-84 150q6-42 24-62M-66 156q4-40 20-58', 3.5, '#B81F1C')) + p('M-26 50h52l-10 16h-32z', '#FFFDF6') + p('M-64 60l34-10L78 160H6z', '#FF3FA4') + raya('M-46 56L60 160', 8, '#FFD23D') + raya('M-55 59L34 160', 7, '#19C9B8') + raya('M-36 53L74 158', 4, '#7A2E8E') + p('M-62 56q14-14 30-4 2 14-10 20-18 0-20-16z', '#FF3FA4'),
+    cuerpo: (x, p) => p(HOMBROS, '#19AFC4') + raya('M0 100v60', 4) + punto(9, 122, 4, '#FFF6E0') + punto(9, 146, 4, '#FFF6E0') + p('M-34 50h68L0 92z', '#FF2E93')
+      + espejoC(p('M-66 56q22-14 40-2l28 42-10 14q-40-14-58-54z', '#D92B6A') + raya('M-52 58q14 30 44 42', 6, '#FFD23D') + raya('M-40 54q12 24 36 38', 5, '#1E8A4C') + raya('M-60 62q14 32 48 46', 4, '#19C9B8')) + p('M-14 88q14-8 28 0 5 13-3 20h-22q-8-7-3-20z', '#D92B6A') + p('M-12 106l-24 36 22 6 14-36zM12 106l24 36-22 6L0 112z', '#D92B6A') + raya('M-14 112l-14 28M14 112l14 28', 5, '#FFD23D') + raya('M-10 95l20 8', 4, '#1557D0'),
   },
   { // La pareja perfecta de Machinzote: moño con forma de queque, boa fucsia y cara de «¿y a mí qué?»
     n: 'Equeca', a: '#B6E32E', b: '#FF2E93', c: '#E5322D', tam: .86,

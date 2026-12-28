@@ -128,7 +128,7 @@ function conectaSala() {
   // Cada vez que los dos quedan conectados comparan: en qué juego estaban y quién ya lo terminó.
   s.alListo = async () => {
     try {
-      mandaEstado(); if (PQ()) s.manda('preg', { E: PQ() }); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
+      mandaEstado(); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
       if (Number.isInteger(q?.n) && (q.n > n || q.n === n && s.rol === 1)) { S.sala.n = q.n; if (suyo?.id !== S.sala.P?.id) { if (s.P && !s.fin) suelta(); S.sala.P = suyo ? nuevoP(suyo) : null; } }
       const P = S.sala.P, id = P?.id, hecha = () => !!id && (S.duelos[id]?.est === 'hecho' || s.llego?.id === id), h = await s.cambia('res', { id: id || '', h: hecha() });
       if (id && h?.id === id && !h.h && !hecha()) {
@@ -137,7 +137,7 @@ function conectaSala() {
       }
       if (id && s.fin === id) return s.reofrece?.();
       if (id && s.llego?.id === id && S.duelos[id]?.est !== 'hecho') { s.P = s.llego; return cierraPartida(s, []); }
-      if (s.fin && $('.fin')) return; const estaba = s.P && !s.fin; if (!estaba) pista(`Entró ${s.otro.n}`, 2200); suelta(); if (enPreguntas()) return; if (estaba || vista === 'sala') vistaSala();
+      if (s.fin && $('.fin')) return; const estaba = s.P && !s.fin; if (!estaba) pista(`Entró ${s.otro.n}`, 2200); suelta(); if (estaba || vista === 'sala') vistaSala();
     } catch (e) { if (e !== 'corte') throw e; }
   };
 }

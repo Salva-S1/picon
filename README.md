@@ -16,7 +16,7 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Dieciséis juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
 
-**Preguntas para pelear.** `js/preguntas.js`, desde la portada de la sala de dos. Se turnan; cada tercera la contestan los dos a la vez. No cuenta para el marcador.
+**Preguntas para pelear.** `js/preguntas.js`, sección aparte en el menú, sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma.
 
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.

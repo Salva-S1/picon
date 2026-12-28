@@ -99,13 +99,13 @@ function vistaSala(quieta) {
   if (S.gr) return vistaGrupo(quieta); cierraViejos(); if (!S.sala) return sinSala();
   conectaSala(); const si = sala.pintado = conectado(), r = elRival(), url = linkSala(), pq = r && piqueCon(S.sala.con);
   if (si && pq) { // ya están en un pique: cómo va, qué hay en juego y a seguir
-    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button><button class="enlace" id="preg">Preguntas para pelear</button></div>`, quieta); $('#preg', m).onclick = preguntas; if (quieta === true) $$('.tanteo b', m).forEach(salta);
+    const m = portada(r, `<p class="cuando">Van ${pq.pts[0]} a ${pq.pts[1]} en este pique</p><p class="enjuego">El que pierda: <b>${esc(pq.c)}</b></p><div class="dos"><button class="grande" id="ir">Elegir juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>`, quieta); $('#cara', m).onclick = hojaCaras; if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = lista; return botonTerminar($('.dos', m));
   }
   if (si) {
     const J = juegoDe(), man = new Date(); man.setDate(man.getDate() + 1); const hecho = Object.values(S.duelos).some(d => d.P.s === 'd' + hoy() && d.P.g === J.id);
-    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p><button class="enlace" id="preg">Preguntas para pelear</button>` : '<div class="juntos"><button class="enlace" id="otro">Elegir otro juego</button><button class="enlace" id="preg">Preguntas para pelear</button></div>'}`, quieta);
-    $('#preg', m).onclick = preguntas;
+    const m = portada(r, `<p class="cuando">El reto del ${DIAS[new Date().getDay()]}</p><h1>${J.nom}</h1><p>${J.lema}</p><button class="grande" id="ir">${hecho ? 'Elegir otro juego' : 'Jugar'}</button>${hecho ? `<p class="nota">Mañana toca ${juegoDe(man).nom}.</p><button class="enlace" id="cara">Cambiar de personaje</button>` : '<div class="juntos"><button class="enlace" id="otro">Elegir otro juego</button><button class="enlace" id="cara">Cambiar de personaje</button></div>'}`, quieta);
+    $('#cara', m).onclick = hojaCaras;
     if (quieta === true) $$('.tanteo b', m).forEach(salta);
     $('#ir', m).onclick = () => hecho ? lista() : castigo(J.id, 'd' + hoy()); if (!hecho) $('#otro', m).onclick = lista; return;
   }
@@ -273,9 +273,9 @@ function arranca() {
   if (h.includes('.')) return aviso('Este link es de antes', 'Ahora se juega en vivo: entren los dos a la misma sala. Crea la tuya y manda el link nuevo.');
   vistaSala();
 }
-$$('nav button').forEach(b => b.onclick = () => ({ salas: vistaSalas, sala: vistaSala, lista, marcador })[b.dataset.v]());
+$$('nav button').forEach(b => b.onclick = () => ({ salas: vistaSalas, sala: vistaSala, lista, preguntas, marcador })[b.dataset.v]());
 $('#yo').onclick = hojaCaras; $('#vs').onclick = e => { if (e.target.closest('#vsyo')) hojaCaras(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#hc')?.click(); });
-$('#salir').onclick = $('#marca').onclick = () => { if (grupo?.corre) return salGrupo(); if (sala?.P && !sala.fin) return abandona(); if (sala) { sala.dejoPreg = enPreguntas(); suelta(); } vistaSala(); };
+$('#salir').onclick = $('#marca').onclick = () => { if (grupo?.corre) return salGrupo(); if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
 addEventListener('hashchange', arranca);
 arranca();
