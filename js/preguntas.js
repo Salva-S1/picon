@@ -25,7 +25,9 @@ const TEMAS_PREG = [
 const PICANTES = TEMAS_PREG.flatMap(([, l], t) => l.map(p => ({ p, t })));
 // La sección solo aparece en los celulares que abrieron una vez el link privado. Acá está solo su huella, no el link.
 const HUELLA_PREG = '37277d7dd2dbde7067c52552e8736e890de8550d1cdb473b12717bc70e570411';
-async function abrePreg(llave) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, '0')).join(''); if (h !== HUELLA_PREG) return vistaSala(); S.conPreg = true; guarda(); if (sala?.listo) sala.manda('conpreg', 1); S.yo ? preguntas() : conPerfil(preguntas); pista('Ya tienes las preguntas', 2600); }
+async function llavePregVale(llave) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, '0')).join(''); return h === HUELLA_PREG; }
+async function daPreg(llave) { if (!await llavePregVale(llave)) return false; S.conPreg = llave; guarda(); if (sala?.listo) sala.manda('conpreg', 1); return true; }
+async function abrePreg(llave) { if (!await daPreg(llave)) return vistaSala(); S.yo ? preguntas() : conPerfil(preguntas); pista('Ya tienes las preguntas', 2600); }
 const juntosPreg = () => conectado() && !!sala.otroPreg; // el otro también las tiene
 let temaPreg = -1; // -1: de todo un poco
 const pregVale = x => Number.isInteger(x?.i) ? !!PICANTES[x.i] : typeof x?.p === 'string' && !!x.p.trim();

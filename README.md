@@ -18,6 +18,8 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Preguntas para pelear.** `js/preguntas.js`, sección aparte, visible solo en los celulares que abrieron el link privado (en el código solo está su huella), sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma.
 
+**Como app.** `app.webmanifest` e `iconos/`: se instala desde el navegador. En iPhone la app no comparte datos con Safari ni recibe links, por eso ahí aparece «Pegar un link».
+
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
 - «Tu usuario» da una **entrada personal**: un link solo para uno, que sirve para entrar como uno mismo en otro celular. La cuenta y las deudas se recuperan del celular del otro.

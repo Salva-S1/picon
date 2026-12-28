@@ -114,9 +114,17 @@ function vistaSala(quieta) {
   $('#cop', m).onclick = e => copia(e.target, txt + '\n' + url, url);
   $('#deja', m).onclick = () => { if (r) dejaSala(); else { cierraSala(); S.sala = null; } guarda(); sinSala(); };
 }
+// Abierto como app, los links de WhatsApp van al navegador (en iPhone siempre, y ahí no comparte datos con la app): por eso se pueden pegar.
+const esApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const botonPegar = () => esApp() ? '<button class="enlace" id="pegar">Pegar un link</button>' : '';
+function armaPegar(m) { const b = $('#pegar', m); if (b) b.onclick = pegaLink; }
+function pegaLink() {
+  const m = ver(`<div class="reglas"><h1>Pega tu link</h1><p>Sirve tu entrada personal o el link de una sala. Cópialo de WhatsApp y pégalo acá.</p><label for="elink">Link</label><input id="elink" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="nota" id="mal" role="alert"></p><button class="grande" id="ok">Entrar</button><button class="enlace" id="no">Volver</button></div>`, { clase: 'pagina' });
+  $('#ok', m).onclick = () => { const h = $('#elink', m).value.match(/#([\w.-]{10,700})/); if (h) location.hash = h[1]; else $('#mal', m).textContent = 'Ese no es un link de Picón. Cópialo completo.'; }; $('#no', m).onclick = vistaSala; $('#elink', m).focus();
+}
 function sinSala(cod, l = []) { // l: los que ya son de esa sala, según el link
   if (S.yo && !cod && salas().length + grupos().length) return vistaSalas(); const h = l[0];
-  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : '<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? Ábrelo y entras de frente.</p>'}`); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
+  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : `<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? ${esApp() ? 'Pégalo acá y entras.' : 'Ábrelo y entras de frente.'}</p>${botonPegar()}`}`); armaPegar(m); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
   $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h)); if (h) $('#soy', m).onclick = () => soyYo(h, cod, null);
 }
 function entra(cod, otro) {
@@ -145,15 +153,15 @@ const firmaSalas = l => l.map(x => x.cod + x.r?.n + x.r?.m + x.r?.g + x.r?.p + c
 let salasVistas = '';
 function vistaSalas(quieta) {
   cierraViejos(); const l = salas(); if (!l.length && !grupos().length) return sinSala(); salasVistas = firmaSalas(l);
-  const m = ver(`<h1 class="titulo">Tus salas</h1><p>Toca una y entras.</p><ul class="salas">${grupos().map(tarjetaGrupo).join('')}${l.map(x => { const [t, vivo] = comoVa(x), n = x.r ? esc(x.r.n) : 'Sala nueva'; return `<li ${x.r ? `data-mundo="${mundoDe(x.r.m)}"` : 'class="nueva"'}><button data-s="${x.cod}">${x.r ? mascara(x.r.m) : '<i>?</i>'}<span><b>${n}</b><small class="${vivo ? 'conectado' : ''}">${t}</small></span>${x.r ? `<strong>${x.r.g}<em>a</em>${x.r.p}</strong>` : ''}</button>${x.r ? '' : `<button class="enlace" data-b="${x.cod}">Borrar</button>`}</li>`; }).join('')}</ul><div class="dos"><button class="grande" id="otra">Sala de dos</button><button class="grande claro" id="varios">Grupo hasta 6</button></div>`, { nav: 'salas', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
-  $$('[data-gr]', m).forEach(b => b.onclick = () => entraGrupo(b.dataset.gr)); $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
+  const m = ver(`<h1 class="titulo">Tus salas</h1><p>Toca una y entras.</p><ul class="salas">${grupos().map(tarjetaGrupo).join('')}${l.map(x => { const [t, vivo] = comoVa(x), n = x.r ? esc(x.r.n) : 'Sala nueva'; return `<li ${x.r ? `data-mundo="${mundoDe(x.r.m)}"` : 'class="nueva"'}><button data-s="${x.cod}">${x.r ? mascara(x.r.m) : '<i>?</i>'}<span><b>${n}</b><small class="${vivo ? 'conectado' : ''}">${t}</small></span>${x.r ? `<strong>${x.r.g}<em>a</em>${x.r.p}</strong>` : ''}</button>${x.r ? '' : `<button class="enlace" data-b="${x.cod}">Borrar</button>`}</li>`; }).join('')}</ul><div class="dos"><button class="grande" id="otra">Sala de dos</button><button class="grande claro" id="varios">Grupo hasta 6</button></div>${botonPegar()}`, { nav: 'salas', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
+  armaPegar(m); $$('[data-gr]', m).forEach(b => b.onclick = () => entraGrupo(b.dataset.gr)); $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
   $$('[data-s]', m).forEach(b => b.onclick = () => entra(b.dataset.s)); $('#otra', m).onclick = () => conPerfil(() => entra(nuevoId(10)));
   $$('[data-b]', m).forEach(b => b.onclick = () => { const c = b.dataset.b; if (S.sala?.cod === c) { cierraSala(); S.sala = null; } delete S.salas[c]; guarda(); vistaSalas(true); });
 }
 
 // --- Quién es quién -----------------------------------------------------------------
 // El link lleva a los de la sala: [[usuario, nombre, personaje], …]. Terminado en «.0» es la entrada personal del primero.
-const linkSala = mio => { const r = elRival(); return `${DIRECCION}#${S.sala.cod}.${aLink([[S.yo.u, S.yo.n, S.yo.m], ...(r && r.g + r.p + r.e ? [[S.sala.con, r.n, r.m]] : [])])}${mio ? '.0' : ''}`; };
+const linkSala = mio => { const r = elRival(); return `${DIRECCION}#${S.sala.cod}.${aLink([[S.yo.u, S.yo.n, S.yo.m], ...(r && r.g + r.p + r.e ? [[S.sala.con, r.n, r.m]] : [])])}${mio ? '.0' + (typeof S.conPreg === 'string' ? '.' + S.conPreg : '') : ''}`; };
 const gente = l => (Array.isArray(l) ? l : []).slice(0, 2).filter(q => Array.isArray(q) && typeof q[0] === 'string' && /^[a-z0-9]{10}$/.test(q[0]) && typeof q[1] === 'string' && q[1].trim() && mascaraVale(q[2])).map(([u, n, m]) => ({ u, n: n.slice(0, 14), m }));
 function soyYo(q, cod, otro) { cierraSala(); S.yo = { u: q.u, n: q.n, m: q.m }; if (S.sala?.cod === cod) S.sala = null; entra(cod, otro); pista(`Hola, ${q.n}`, 2500); }
 function quienEres(cod, l) {
@@ -264,8 +272,9 @@ function arranca() {
   const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search);
   if (/^p[a-z0-9]{15}$/.test(h)) return void abrePreg(h);
   if (grupoVale(h)) { if (grupo?.cod === h && grupo.corre) return; return S.yo ? entraGrupo(h) : invitado(h); }
-  const L = h.match(/^([a-z0-9]{10})(?:\.([\w-]{8,600}))?(\.0)?$/);
+  const L = h.match(/^([a-z0-9]{10})(?:\.([\w-]{8,600}))?(\.0(?:\.(p[a-z0-9]{15}))?)?$/);
   if (L) {
+    if (L[4]) daPreg(L[4]).then(si => si && ($('nav [data-v=preguntas]').hidden = false));
     const cod = L[1]; if (sala?.cod === cod && sala.P) return; let l = []; try { l = L[2] ? gente(deLink(L[2])) : []; } catch { /* link cortado: igual sirve la sala */ }
     if (L[3] && l[0]) return !S.yo || S.yo.u === l[0].u ? soyYo(S.yo || l[0], cod, l[1]) : quienEres(cod, [l[0], { u: S.yo.u, n: S.yo.n, m: S.yo.m }]);
     if (S.yo) return l.length === 2 && !l.some(q => q.u === S.yo.u) && S.sala?.cod !== cod ? quienEres(cod, l) : entra(cod, l[0]);

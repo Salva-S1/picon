@@ -4,7 +4,7 @@
      frente:cuatro,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas · preguntas
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas · preguntas · app
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
             acaba(); robots(False); foto(A, f'{g}-finA'); foto(B, f'{g}-finB'); c = cuenta(); assert sum(c) == i + 1, c; A.wait_for_function("c=>[...document.querySelectorAll('#vs b')].map(b=>+b.textContent).join()===c", arg=','.join(map(str, c[:2])), timeout=4000); print(f'{g}: OK')
     else:
         g = LISTA[0] if LISTA else 'ykp'
-        if QUE not in ('pedidos', 'tiros', 'salas', 'preguntas'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
+        if QUE not in ('pedidos', 'tiros', 'salas', 'preguntas', 'app'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
         if QUE == 'vuelve':
             A.click('#ok'); B.click('#ok')
             for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
@@ -128,6 +128,12 @@ with sync_playwright() as pw:
             robots(); A.wait_for_timeout(5500); robots(False); A.click('#salir'); B.wait_for_function("document.body.textContent.includes('arrugó')", timeout=8000); juntos(A, B); foto(B, 'salir'); assert sum(cuenta()) == 0
             A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
             B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-s]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+        elif QUE == 'app':   # instalada en un iPhone: arranca en blanco y todo entra pegando links
+            LL = os.environ['PICON_LLAVE']
+            A.evaluate("k=>{location.hash=k}", LL); A.wait_for_selector('.tarjeta', timeout=6000); mio = A.evaluate('linkSala(true)'); u = A.evaluate('S.yo.u'); assert mio.endswith('.0.' + LL) and LL not in A.evaluate('linkSala()')
+            C = movil('C', False); C.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})"); C.goto(URL); foto(C, 'app-inicio'); C.click('#pegar'); C.fill('#elink', 'hola'); C.click('#ok'); assert C.inner_text('#mal'); foto(C, 'app-pegar')
+            C.fill('#elink', '🥊 Mi entrada a Picón (es solo para mí, soy Ana):\n' + mio); C.click('#ok'); C.wait_for_function('S.yo&&S.conPreg&&conectado()', timeout=12000); assert C.evaluate('S.yo.u') == u and C.locator('nav [data-v=preguntas]').is_visible(); foto(C, 'app-dentro'); print('entrada pegada: mismo usuario y con preguntas: OK')
+            C.click('nav [data-v=salas]'); foto(C, 'app-salas'); C.click('#pegar'); C.fill('#elink', URL + '#abcdefghj2'); C.click('#ok'); C.wait_for_function("S.sala&&S.sala.cod==='abcdefghj2'", timeout=5000); print('link de otra sala pegado: OK'); assert not B.locator('#pegar').count()
         elif QUE == 'preguntas':
             q = lambda p: p.inner_text('.tarjeta blockquote'); assert not A.locator('nav [data-v=preguntas]').is_visible(); foto(A, 'preg-nadie'); LL = os.environ.get('PICON_LLAVE')
             A.evaluate("location.hash='pabcdefghjkmnpqr'"); A.wait_for_timeout(700); assert not A.evaluate('S.conPreg'); print('un link inventado no abre nada: OK')
