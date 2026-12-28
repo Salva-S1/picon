@@ -4,7 +4,7 @@
      frente:cuatro,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
             acaba(); robots(False); foto(A, f'{g}-finA'); foto(B, f'{g}-finB'); c = cuenta(); assert sum(c) == i + 1, c; A.wait_for_function("c=>[...document.querySelectorAll('#vs b')].map(b=>+b.textContent).join()===c", arg=','.join(map(str, c[:2])), timeout=4000); print(f'{g}: OK')
     else:
         g = LISTA[0] if LISTA else 'ykp'
-        if QUE not in ('pedidos', 'tiros'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
+        if QUE not in ('pedidos', 'tiros', 'salas'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
         if QUE == 'vuelve':
             A.click('#ok'); B.click('#ok')
             for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
@@ -127,7 +127,18 @@ with sync_playwright() as pw:
         elif QUE == 'salir':
             robots(); A.wait_for_timeout(5500); robots(False); A.click('#salir'); B.wait_for_function("document.body.textContent.includes('arrugó')", timeout=8000); juntos(A, B); foto(B, 'salir'); assert sum(cuenta()) == 0
             A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
-            B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-r]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+            B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-s]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+        elif QUE == 'salas':   # dos salas con personas distintas: saltar de una a otra sin perder nada
+            A.click('nav [data-v=salas]'); assert A.locator('.salas li').count() == 1; A.wait_for_function("document.querySelector('.salas small').textContent==='Están los dos'"); A.click('#otra'); foto(A, 'salas-otra')
+            B.wait_for_function("document.body.textContent.includes('Falta Ana')", timeout=12000); C = movil('C', False); C.goto(enlace(A).split('#')[0].replace(enlace(A).split('#')[0], URL) + '#' + enlace(A).split('#')[1]); C.click('#ir'); perfil(C, 'Beto', 12); juntos(A, C)
+            A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, C); [p.click('#ok') for p in (A, C)]; [p.wait_for_selector('.jugando', timeout=9000) for p in (A, C)]; C.goto('about:blank'); A.goto('about:blank'); A.goto(URL)
+            A.wait_for_function("document.body.textContent.includes('Dejaron Cinco torres a medias')", timeout=12000); A.wait_for_function("document.querySelector('#esperan').textContent==='1'", timeout=12000); foto(A, 'salas-aviso'); print('avisa que Leo espera en la otra sala: OK')
+            A.click('nav [data-v=salas]'); A.wait_for_function("document.querySelectorAll('.salas li').length===2&&document.querySelector('.salas').textContent.includes('Te está esperando')"); foto(A, 'salas-lista'); A.click('.salas [data-s]:has-text("Leo")'); juntos(A, B); foto(A, 'salas-leo')
+            assert A.evaluate("sala.otro.n") == 'Leo <b>' and A.evaluate("Object.values(S.salas)[0].P.g") == 'torres'; print('salta a la sala de Leo y la de Beto queda guardada: OK')
+            C.goto(URL); C.wait_for_function("document.body.textContent.includes('Falta Ana')", timeout=12000); A.wait_for_function("document.querySelector('#esperan').textContent==='1'", timeout=12000); A.click('nav [data-v=salas]'); A.click('.salas [data-s]:has-text("Beto")')
+            for p in (A, C): p.wait_for_selector('.jugando .torres', timeout=15000)
+            print('vuelve con Beto y el juego sigue donde quedó: OK'); A.click('#salir'); juntos(A, C); B.wait_for_function("document.body.textContent.includes('Falta Ana')", timeout=12000)
+            A.click('nav [data-v=salas]'); A.click('#otra'); A.click('nav [data-v=salas]'); assert A.locator('.salas li').count() == 3; foto(A, 'salas-tres'); A.click('[data-b]'); assert A.locator('.salas li').count() == 2; print('sala nueva sin gente se puede borrar: OK')
         elif QUE == 'tiros':   # tirarse cosas desde la portada
             for k, (p, q, n) in enumerate(((A, B, 'Ana'), (B, A, 'Leo'), (A, B, 'Ana'), (B, A, 'Leo'))):
                 p.click(f'.arsenal [data-t="{k}"]'); q.wait_for_function("n=>document.querySelector('#pista').textContent.includes(n)&&/te tiró/.test(document.querySelector('#pista').textContent)", arg=n, timeout=4000); q.wait_for_function("document.querySelectorAll('#efectos .suelto').length>0", timeout=2000)

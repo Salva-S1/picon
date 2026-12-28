@@ -12,6 +12,8 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
    En la sala, antes de elegir juego, también pueden tirarse cosas todo lo que quieran: le caen al personaje del otro y cada sexto golpe es K.O.
 5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
 
+**Salas.** Una por cada persona. En la pestaña «Salas» se ve cómo van con cada una y quién está esperando ahora mismo (el «vigía» escucha las otras salas sin entrar). Al saltar de una a otra, el juego a medias se queda guardado. En cada sala solo entran dos.
+
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
 - «Tu usuario» da una **entrada personal**: un link solo para uno, que sirve para entrar como uno mismo en otro celular. La cuenta y las deudas se recuperan del celular del otro.

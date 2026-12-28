@@ -39,6 +39,7 @@ if (S.v === 2) {
   if (S.yo) guarda();
 }
 // Si alguien quedó a medias en un juego que ya no existe, esa partida se suelta. El pique sigue igual.
+S.salas ??= {};
 if (JUEGO[S.sala?.P?.g]?.retirado && S.duelos[S.sala.P.id]?.est !== 'hecho') { S.sala.P = null; guarda(); }
 
 const hoy = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -80,7 +81,7 @@ function ver(html, { nav = '', clase = '' } = {}) {
   const m = $('main'); m.className = clase; m.innerHTML = html; m.scrollTop = 0;
   $('nav').hidden = !nav || !S.yo; $('nav [data-v=lista]').disabled = !conectado();
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === nav ? 'page' : 'false'));
-  $('#deudas').textContent = deudas().length || ''; $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; $('#yo').hidden = !nav || !S.yo; pintaYo(); if (clase === 'jugando') { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; }
+  $('#deudas').textContent = deudas().length || ''; vigila(); pintaEsperan(); $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; $('#yo').hidden = !nav || !S.yo; pintaYo(); if (clase === 'jugando') { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; }
   return m;
 }
 const pintaYo = () => { ponMundo(S.yo?.m); if (S.yo) $('#yo').innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`; };
@@ -108,20 +109,43 @@ function vistaSala(quieta) {
     $('#ir', m).onclick = () => hecho ? lista() : castigo(J.id, 'd' + hoy()); if (!hecho) $('#otro', m).onclick = lista; return;
   }
   const n = r && esc(r.n), txt = r ? '🥊 Te espero en Picón. Entra:' : `🥊 Habla, soy ${S.yo.n}. ¿Un Picón? Entra a mi sala y jugamos los dos a la vez:`, medias = r && S.sala.P && S.duelos[S.sala.P.id]?.est !== 'hecho' && JUEGO[S.sala.P.g];
-  const m = portada(r, `<h1>${r ? `Falta ${n}` : 'Tu sala está lista'}</h1><p>${medias ? `Dejaron ${medias.nom} a medias. Sigue apenas entre.` : r ? 'Que abra Picón y listo: ya no necesita el link.' : 'Mándale el link. Apenas entre, eligen juego.'}</p><a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">${r ? 'Avisarle por WhatsApp' : 'Mandar por WhatsApp'}</a><div class="juntos"><button class="enlace" id="cop">Copiar el link</button><button class="enlace" id="deja">${r ? 'Jugar con otra persona' : 'Cerrar la sala'}</button></div>`, quieta);
+  const m = portada(r, `<h1>${r ? `Falta ${n}` : 'Tu sala está lista'}</h1><p>${medias ? `Dejaron ${medias.nom} a medias. Sigue apenas entre.` : r ? 'Que abra Picón y listo: ya no necesita el link.' : 'Mándale el link. Apenas entre, eligen juego.'}</p><a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + '\n' + url)}">${r ? 'Avisarle por WhatsApp' : 'Mandar por WhatsApp'}</a><div class="juntos"><button class="enlace" id="cop">Copiar el link</button><button class="enlace" id="deja">${r ? 'Ir a otra sala' : 'Cerrar la sala'}</button></div>`, quieta);
   $('#cop', m).onclick = e => copia(e.target, txt + '\n' + url, url);
-  $('#deja', m).onclick = () => { cierraSala(); S.sala = null; guarda(); sinSala(); };
+  $('#deja', m).onclick = () => { if (r) dejaSala(); else { cierraSala(); S.sala = null; } guarda(); sinSala(); };
 }
 function sinSala(cod, l = []) { // l: los que ya son de esa sala, según el link
-  const ant = S.yo && !cod ? Object.values(S.riv).filter(r => r.cod).sort((a, b) => b.ts - a.ts).slice(0, 2) : [], h = l[0];
-  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${ant.map((r, i) => `<button class="grande claro" data-r="${i}">Volver con ${esc(r.n)}</button>`).join('')}${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : '<p class="nota">¿Te mandaron un link? Ábrelo y entras de frente.</p>'}`);
+  if (S.yo && !cod && salas().length) return vistaSalas(); const h = l[0];
+  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : '<p class="nota">¿Te mandaron un link? Ábrelo y entras de frente.</p>'}`);
   $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h)); if (h) $('#soy', m).onclick = () => soyYo(h, cod, null);
-  $$('[data-r]', m).forEach(b => b.onclick = () => entra(ant[b.dataset.r].cod));
 }
 function entra(cod, otro) {
-  if (S.sala?.cod !== cod) { cierraSala(); S.sala = { cod, con: Object.keys(S.riv).find(u => S.riv[u].cod === cod) }; }
+  if (S.sala?.cod !== cod) { dejaSala(); S.sala = S.salas[cod] || { cod, con: Object.keys(S.riv).filter(u => S.riv[u].cod === cod).sort((a, b) => S.riv[b].ts - S.riv[a].ts)[0], ts: Date.now() }; delete S.salas[cod]; }
   if (otro && otro.u !== S.yo.u && !S.sala.con) { S.riv[otro.u] = { g: 0, p: 0, e: 0, ts: Date.now(), ...S.riv[otro.u], n: otro.n, m: otro.m, cod }; S.sala.con = otro.u; }
   guarda(); vistaSala();
+}
+
+// --- Las salas: una por cada persona --------------------------------------------------
+// La sala en la que estoy es S.sala. Las demás esperan en S.salas, con su partida a medias si la había.
+function dejaSala() { cierraSala(); if (S.sala) S.salas[S.sala.cod] = S.sala; S.sala = null; }
+function salas() {
+  const l = new Map(), mete = (cod, u, s) => { if (!l.has(cod)) l.set(cod, { cod, u, r: S.riv[u], P: s?.P, ts: S.riv[u]?.ts || s?.ts || 0 }); };
+  if (S.sala) mete(S.sala.cod, S.sala.con, S.sala);
+  Object.entries(S.riv).filter(([, r]) => r.cod).sort((a, b) => b[1].ts - a[1].ts).forEach(([u, r]) => { if (u !== S.sala?.con) mete(r.cod, u, S.salas[r.cod]); });
+  Object.values(S.salas).forEach(s => { if (!S.riv[s.con]) mete(s.cod, undefined, s); });
+  const [yo, ...mas] = [...l.values()]; return S.sala ? [yo, ...mas.sort((a, b) => loEspera(b.cod) - loEspera(a.cod) || b.ts - a.ts)] : [...l.values()].sort((a, b) => loEspera(b.cod) - loEspera(a.cod) || b.ts - a.ts);
+}
+function comoVa(x) { // la línea de cada sala: lo más urgente primero
+  const aca = x.cod === S.sala?.cod; if (aca && conectado()) return ['Están los dos', 1]; if (loEspera(x.cod)) return ['Te está esperando', 1];
+  if (!x.r) return ['Falta que alguien entre']; const pq = piqueCon(x.u), J = x.P && S.duelos[x.P.id]?.est !== 'hecho' && JUEGO[x.P.g], d = deudas().filter(q => q.u === x.u), mias = d.filter(q => q.pts[0] < q.pts[1]).length;
+  return [J ? `Dejaron ${J.nom} a medias` : pq ? `Pique en curso, van ${pq.pts[0]} a ${pq.pts[1]}` : mias ? 'Le debes algo' : d.length ? 'Te debe algo' : x.r.g + x.r.p + x.r.e ? 'Sin pique en curso' : 'Todavía no juegan'];
+}
+const firmaSalas = l => l.map(x => x.cod + x.r?.n + x.r?.m + x.r?.g + x.r?.p + comoVa(x)[0]).join();
+let salasVistas = '';
+function vistaSalas(quieta) {
+  cierraViejos(); const l = salas(); if (!l.length) return sinSala(); salasVistas = firmaSalas(l);
+  const m = ver(`<h1 class="titulo">Tus salas</h1><p>Una por cada persona. Toca una y entras.</p><ul class="salas">${l.map(x => { const [t, vivo] = comoVa(x), n = x.r ? esc(x.r.n) : 'Sala nueva'; return `<li ${x.r ? `data-mundo="${mundoDe(x.r.m)}"` : 'class="nueva"'}><button data-s="${x.cod}">${x.r ? mascara(x.r.m) : '<i>?</i>'}<span><b>${n}</b><small class="${vivo ? 'conectado' : ''}">${t}</small></span>${x.r ? `<strong>${x.r.g}<em>a</em>${x.r.p}</strong>` : ''}</button>${x.r ? '' : `<button class="enlace" data-b="${x.cod}">Borrar</button>`}</li>`; }).join('')}</ul><button class="grande" id="otra">Crear otra sala</button>`, { nav: 'salas', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
+  $$('[data-s]', m).forEach(b => b.onclick = () => entra(b.dataset.s)); $('#otra', m).onclick = () => conPerfil(() => entra(nuevoId(10)));
+  $$('[data-b]', m).forEach(b => b.onclick = () => { const c = b.dataset.b; if (S.sala?.cod === c) { cierraSala(); S.sala = null; } delete S.salas[c]; guarda(); vistaSalas(true); });
 }
 
 // --- Quién es quién -----------------------------------------------------------------
@@ -242,7 +266,7 @@ function arranca() {
   if (h.includes('.')) return aviso('Este link es de antes', 'Ahora se juega en vivo: entren los dos a la misma sala. Crea la tuya y manda el link nuevo.');
   vistaSala();
 }
-$$('nav button').forEach(b => b.onclick = () => ({ sala: vistaSala, lista, marcador })[b.dataset.v]());
+$$('nav button').forEach(b => b.onclick = () => ({ salas: vistaSalas, sala: vistaSala, lista, marcador })[b.dataset.v]());
 $('#yo').onclick = hojaCaras; $('#vs').onclick = e => { if (e.target.closest('#vsyo')) hojaCaras(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#hc')?.click(); });
 $('#salir').onclick = $('#marca').onclick = () => { if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };

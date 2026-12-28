@@ -21,3 +21,4 @@ body{background:var(--suelo) var(--trama) center top/120px;transition:background
 .inti{transform-origin:36px 122px;animation:gira 26s linear infinite}
 .hojon{animation:hojon 2.4s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes hojon{from{translate:-3px 0}to{translate:3px -4px}}
 .cartel .tanteo i{visibility:hidden}
+.cartel .tanteo{text-shadow:0 0 5px var(--suelo),0 0 5px var(--suelo),0 0 9px var(--suelo)}

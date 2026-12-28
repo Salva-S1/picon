@@ -16,7 +16,7 @@ let sala = null;
 const conectado = () => !!sala?.listo && Date.now() - sala.ultimo < 9000;
 function cierraSala() { sala?.envia({ t: 'chau' }); sala?.cierra(); sala = null; senal(''); }
 // La pestaña Sala cambia sola cuando el otro entra o se va.
-function refresca() { if (vista === 'sala' && sala && sala.pintado !== conectado()) vistaSala(sala.pintado !== undefined); $('nav [data-v=lista]').disabled = !conectado(); if (vista === 'marcador') $$('.conectado').forEach(e => { e.hidden = !conectado(); }); }
+function refresca() { if (vista === 'salas' && salasVistas !== firmaSalas(salas())) vistaSalas(true); if (vista === 'sala' && sala && sala.pintado !== conectado()) vistaSala(sala.pintado !== undefined); $('nav [data-v=lista]').disabled = !conectado(); if (vista === 'marcador') $$('.conectado').forEach(e => { e.hidden = !conectado(); }); }
 
 class Sala {
   constructor(cod) {
@@ -61,7 +61,7 @@ class Sala {
     if (!p || typeof p.de !== 'string' || typeof p.ses !== 'string') return;
     // Mi mismo usuario abierto en otro lado: se queda el último que entró.
     if (p.de === S.yo.u) { if (p.t === 'hola' && p.ses !== this.ses) (+p.na - this.nac || (p.ses > this.ses ? 1 : -1)) > 0 ? repetido() : this.hola(); return; }
-    if (p.t === 'llena') { if (p.para === S.yo.u && !this.listo) { cierraSala(); S.sala = null; guarda(); aviso('Esta sala ya está ocupada', 'Ya hay dos adentro. Pide otro link o crea tu sala.'); } return; }
+    if (p.t === 'llena') { if (p.para === S.yo.u && !this.listo) { cierraSala(); const r = S.riv[S.sala.con]; if (r && !(r.g + r.p + r.e)) delete S.riv[S.sala.con]; S.sala = null; guarda(); aviso('Esta sala ya está ocupada', 'Ya hay dos adentro. Pide otro link o crea tu sala.'); } return; }
     if (p.t === 'hola') {
       if (this.otro && this.otro.u !== p.de && conectado() && p.de !== this.antes?.[0]) return this.envia({ t: 'llena', para: p.de });
       if (!/^[\w:-]{4,24}$/.test(p.de) || typeof p.n !== 'string' || !mascaraVale(p.m)) return;
@@ -96,6 +96,25 @@ class Sala {
     this.vas[x.k] = nuevo; if (x.k === this.mira) pintaVs(this, '', g || 'bien');
   }
   cierra() { this.viva = false; clearInterval(this.pulso); clearTimeout(this.reintento); document.removeEventListener('visibilitychange', this.vuelve); setTimeout(() => this.ws.close(), 150); }
+}
+
+// --- El vigía: escucha las otras salas sin entrar -----------------------------------------
+// El que está solo en una sala se anuncia cada 2 segundos; así se sabe quién te espera en otra.
+const visto = {}, avisado = {}; let vigia = null;
+const loEspera = cod => Date.now() - (visto[cod] || 0) < 7000 ? 1 : 0;
+function pintaEsperan() { $('#esperan').textContent = Object.keys(visto).filter(c => c !== S.sala?.cod && loEspera(c)).length || ''; }
+function vigila() {
+  const cods = S.yo ? salas().map(x => x.cod).filter(c => c !== S.sala?.cod).slice(0, 12).sort() : [], firma = cods.join(); if ((vigia?.firma || '') === firma) return;
+  const viejo = vigia; vigia = null; if (viejo) { clearInterval(viejo.pulso); viejo.ws.close(); } if (!cods.length) return;
+  const v = vigia = { firma, ws: new WebSocket(`${VIVO.url}?apikey=${VIVO.clave}&vsn=1.0.0`) }, dice = o => v.ws.readyState === 1 && v.ws.send(JSON.stringify(o)), T = 'realtime:picon2-'; let n = 0;
+  v.ws.onopen = () => cods.forEach((c, i) => dice({ topic: T + c, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } }, ref: 'v' + i, join_ref: 'v' + i }));
+  v.pulso = setInterval(() => { if (++n % 7 === 0) dice({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'h' }); pintaEsperan(); refresca(); }, 3000);
+  v.ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; } const p = m.payload?.payload, c = String(m.topic).slice(T.length); if (vigia !== v || m.event !== 'broadcast' || !p || p.de === S.yo?.u || !cods.includes(c)) return;
+    if (p.t === 'chau') visto[c] = 0; else if (p.t === 'hola' || p.t === 'sigo') { visto[c] = Date.now(); const r = S.riv[p.de]; if (vista && Date.now() - (avisado[c] || 0) > 180000) { avisado[c] = Date.now(); if (vista !== 'salas') pista(r ? `${r.n} te espera` : 'Te esperan en otra sala', 4500); } } else return;
+    pintaEsperan(); refresca();
+  };
+  v.ws.onclose = () => { clearInterval(v.pulso); if (vigia === v) setTimeout(() => { if (vigia === v) { vigia = null; vigila(); } }, 4000); };
 }
 
 // --- Ponerse de acuerdo ------------------------------------------------------------
@@ -238,8 +257,8 @@ function abrePique(id, c, u) { // abrir uno cierra el anterior con la misma pers
   return S.piques[id] ??= { id, u, c: String(c).slice(0, 90), pts: [0, 0], ts: Date.now(), fin: false, pag: false };
 }
 function cierraViejos() {
-  const P = S.sala?.P, amedias = P && S.duelos[P.id]?.est !== 'hecho' ? P.q : '';
-  Object.values(S.piques).forEach(q => { const hace = Date.now() - q.ts; if (q.fin || hace < TARDE || q.id === amedias && hace < 4 * TARDE) return; q.fin = true; if (q.id === amedias) S.sala.P = null; });
+  const abiertas = [S.sala, ...Object.values(S.salas)].filter(s => s?.P && S.duelos[s.P.id]?.est !== 'hecho');
+  Object.values(S.piques).forEach(q => { const suya = abiertas.find(s => s.P.q === q.id), hace = Date.now() - q.ts; if (q.fin || hace < TARDE || suya && hace < 4 * TARDE) return; q.fin = true; if (suya) suya.P = null; });
 }
 const deudas = () => Object.values(S.piques).filter(q => q.fin && !q.pag && q.pts[0] !== q.pts[1]).sort((a, b) => b.ts - a.ts);
 // Terminar necesita el sí de los dos; empatados no se puede: el siguiente define.
