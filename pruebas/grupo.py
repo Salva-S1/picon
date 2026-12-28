@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         for p in ps: p.wait_for_function("n=>vista==='sala'&&grupo.presentes().length===n", arg=n - 1, timeout=20000)
     def entra(n, m, oscuro=False): p = movil(n, oscuro); p.goto(LINK); p.click('#ir'); perfil(p, n, m); return p
     def pide(p, g, c=None):
-        p.click('#ir'); foto(p, 'g-lista'); p.click(f'[data-g={g}]')
+        p.click('#ir'); p.click(f"[data-cat=\"{p.evaluate('g=>CAT_GRUPO.findIndex(c=>c[1].includes(g))', g)}\"]"); foto(p, 'g-lista'); p.click(f'[data-g={g}]')
         if c: p.fill('#propio', c); foto(p, 'g-castigo'); p.click('#ok')
     def listos(ps):
         for p in ps: p.wait_for_selector('.arranque #ok', timeout=12000)

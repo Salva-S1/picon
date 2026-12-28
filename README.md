@@ -7,14 +7,16 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 1. **Sala.** Uno la crea y manda el link; el otro lo abre y ya están adentro. La sala queda guardada en los dos celulares: la próxima vez basta con abrir Picón los dos, sin link. Solo entran dos.
 2. **Pique.** Todo lo que juegan de corrido es un pique. Al empezar se pone **un solo castigo**; cada juego ganado es un punto. Se termina cuando los dos aceptan («Uno más» lo alarga) o solo, si pasan 6 horas sin jugar. Queda **una sola deuda**, la del que perdió. Empatados no se puede terminar: el siguiente define.
-3. **Juego.** Cualquiera elige entre los 21 (tres pestañas: Malicia, Reflejos y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 21 días sin repetir.
+3. **Juego.** Cualquiera elige entre los 27 (cuatro pestañas: Malicia, Reflejos, Vicio y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 21 días sin repetir.
 4. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
    En la sala, antes de elegir juego, también pueden tirarse cosas todo lo que quieran: le caen al personaje del otro y cada sexto golpe es K.O.
 5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
 
 **Salas.** Una por cada persona. En la pestaña «Salas» se ve cómo van con cada una y quién está esperando ahora mismo (el «vigía» escucha las otras salas sin entrar). Al saltar de una a otra, el juego a medias se queda guardado. En cada sala solo entran dos.
 
-**Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Diez juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
+**Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Dieciséis juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
+
+**Preguntas para pelear.** `js/preguntas.js`, desde la portada de la sala de dos. Se turnan; cada tercera la contestan los dos a la vez. No cuenta para el marcador.
 
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
@@ -45,7 +47,7 @@ Sin instalar, sin cuenta y sin costo. El marcador y las deudas se guardan en cad
 | `js/sala.js` | La sala: conexión, acuerdo de qué se juega, partida, marcador en vivo y datos iguales en los dos |
 | `js/app.js` | Pantallas, marcador, deudas, la lista de `CASTIGOS` y el juego de cada día (`CICLO`) |
 | `js/efectos.js` | Golpes, confeti, sacudidas y cosas que se tiran |
-| `js/personajes.js` y `personajes.css` | Los 30 personajes animados (`cara(i, gesto)`) y la portada de afiche chicha. Hay caricaturas dibujadas de gente conocida, con el nombre parodiado; sin fotos. Página para uso personal: antes de venderla o promocionarla habría que cambiar esas caricaturas |
+| `js/personajes.js` y `personajes.css` | Los 28 personajes animados (`cara(i, gesto)`) y la portada de afiche chicha. Hay caricaturas dibujadas de gente conocida, con el nombre parodiado; sin fotos. Página para uso personal: antes de venderla o promocionarla habría que cambiar esas caricaturas |
 | `js/mundos.js` y `mundos.css` | Los 10 fondos temáticos (Puno, set de tele, la calle, Pataclaun, el barrio, la cancha, piedra inca, la selva, palacio y feria), de día y de noche. Cada personaje tiene el suyo: la página toma el de cada uno y en la portada chocan los dos |
 | `estilo.css` y `movimiento.css` | El aspecto y las animaciones de pantallas y botones |
 | `js/util.js` y `js/figuras.js` | Azar repetible; dibujos de Copia bamba |

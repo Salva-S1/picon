@@ -338,7 +338,7 @@ const MASCARAS = [
     cuerpo: (x, p) => p(HOMBROS, '#FFFDF6') + '<path d="M-71 73L-43 59 68 160H14z" fill="#E5133A"/>' + `<path d="M-98 160q2-90 56-102l22-8h40l22 8q54 12 56 102" fill="none" ${LINEA}/>` + raya('M-26 50L0 72l26-22', 9) + raya('M-26 50L0 72l26-22', 4.5, '#E5133A'),
   },
   { // Calato pero con estilo: cresta, cadena y lentes de estrella
-    n: 'Viringo Star', a: '#7A6B8C', b: '#FFE83D', c: '#1A1210', tam: .88,
+    n: 'Viringo Star', retirado: true, a: '#7A6B8C', b: '#FFE83D', c: '#1A1210', tam: .88,
     dibuja(g) {
       const mira = ['izq', 'cen', 'der'].includes(g), roto = g === 'pierde';
       const lentes = espejo(pieza('M20 56q18-6 37 0 2 24-16 26-19 2-21-26z', '#1A1210') + '<path d="M27 60h10l-7 14q-4-5-3-14z" fill="#8FE8FF" opacity=".8"/>') + raya('M56 59h8', 5) + (roto ? raya('M70 56l8 10-6 5 9 11', 2.6, '#fff') : '');
@@ -366,7 +366,7 @@ const MASCARAS = [
     cuerpo: (x, p) => p('M-104 160q0-84 44-104 18-6 24-22 36 26 72 0 6 16 24 22 44 20 44 104z', '#19C9B8') + p('M-42 58Q0 96 42 58l14 12Q0 124-56 70z', '#FFC62B') + p('M-60 160q10-46 60-48 50 2 60 48z', '#E0218A') + flor(-68, 92, '#FF3FA4', 9) + flor(68, 92, '#FF3FA4', 9) + flor(-42, 118, '#FFF6E0', 7) + flor(42, 118, '#FFF6E0', 7) + `<path d="M-46 66Q0 108 46 66" fill="none" stroke="#E0218A" stroke-width="6" stroke-dasharray="0 11" stroke-linecap="round"/>`,
   },
   { // Mil caras y todas se le parecen: se tapa con la careta y vuelve
-    n: 'Carlos Albahaca', a: '#4FA62B', b: '#1F2F5C', c: '#CFE8FF',
+    n: 'Carlos Albahaca', retirado: true, a: '#4FA62B', b: '#1F2F5C', c: '#CFE8FF',
     dibuja(g) {
       const cae = g === 'pierde' || g === 'golpe';
       return hombros('#1F2F5C', pieza('M40 122l20 22 20-22-2 26H42z', '#CFE8FF')) + orejas('#C48A5C')
@@ -430,19 +430,19 @@ const MASCARAS = [
     },
     cuerpo: (x, p) => p(HOMBROS, '#8A3FC9') + p('M-46 56q8-12 16-2 6-12 14-2 8 8 16 2 8 6 16-2 8-10 14 2 8-10 16 2l8 14q-10 12-18 4-8 12-18 4-10 10-18 2-8 8-18-2-10 8-18-4-8 8-18-4z', '#FFD23D') + [[-62, 104, '#E5133A'], [-26, 122, '#19C9B8'], [14, 108, '#E5133A'], [52, 122, '#19C9B8'], [76, 96, '#FFD23D']].map(([x, y, c]) => flor(x, y, c, 8)).join(''),
   },
-  { // Alegre y pícara: montera con flores de jacaranda, trenzas y su mejor manta
-    n: 'Paisana Jacaranda', a: '#9A5BE0', b: '#E5322D', c: '#FFD23D', tam: .9,
+  { // Pícara y risueña: sombrero de paño, raya al medio, trenzas largas y la manta cruzada
+    n: 'Paisana Jacaranda', a: '#E5322D', b: '#FF3FA4', c: '#19C9B8', tam: .92,
     dibuja(g) {
-      const quieta = ['normal', 'izq', 'cen', 'der'].includes(g);
-      return parte('hombros', pieza('M0 148q4-26 34-32l26 14 26-14q30 6 34 32z', '#9A5BE0') + raya('M8 142q6-14 28-20M112 142q-6-14-28-20', 4.5, '#FFD23D') + raya('M18 146q6-10 24-17M102 146q-6-10-24-17', 4, '#FF6FB5')) + pieza('M60 28C24 26 13 50 15 84l13 10h64l13-10C107 50 96 26 60 28z', '#221B20') + trenzones('#221B20', '#FF3FA4')
-        + pieza('M60 34c27 0 40 14 40 36 0 32-18 58-40 58S20 102 20 70c0-22 13-36 40-36z', '#DDA878') + pieza('M60 36Q30 42 19 74 10 36 60 30t41 44Q90 42 60 36z', '#221B20') + espejo(raya('M21 60v26', 7.5) + raya('M21 60v26', 3.6, '#FFD23D') + punto(21, 90, 5, '#E5322D'))
-        + espejo('<circle cx="33" cy="96" r="8.500" fill="#F0605A" opacity=".55"/>') + `<g class="ojos"><g>${ojo(41, 78, g, { r: 11.5, p: 6, iris: '#6B3F22' })}</g><g class="guino">${ojo(79, 78, g, { r: 11.5, p: 6, iris: '#6B3F22' })}</g></g>`
-        + (g === 'pierde' ? cejas(64, g, '#221B20', 41, 10, 5.5) : parte('ceja burla', raya('M29 64q11-9 23-1', 5, '#221B20')) + parte('ceja burla otra', raya('M91 65q-11-8-23-1', 5, '#221B20'))) + nariz(79, '#C48A5C')
-        + (quieta ? parte('boca sonrisa', `<path d="M40 103q20 6 40-5 0 21-19 21t-21-16z" fill="#7A1420" stroke="#C2403A" stroke-width="5" stroke-linejoin="round"/><path d="M43 105q18 4 34-4l-3 9q-14 4-28 1z" fill="#fff"/><path d="M52 116q8-6 18-1-8 5-18 1z" fill="#F0687A"/>`) + raya('M84 95q4 1 4 5', 2.6, '#A86C44') : boca(60, 105, g === 'gana' ? 44 : 36, g, { labio: '#C2403A' }))
-        + parte('montera', '<g transform="translate(0 -7)">' + pieza('M-8 38Q60 14 128 38q0 13-68 15T-8 38z', '#B81F1C') + pieza('M-4 44l6 9 7-6 7 9 8-6 8 8 9-6 9 7 10-6 10 6 10-7 9 6 8-8 8 6 7-9 7 6 5-9q-28 9-64 9t-64-9z', '#FFD23D') + pieza('M-8 38Q28 20 60 20t68 18Q96 46 60 46T-8 38z', '#E5322D') + pieza('M30 32Q32 6 60 6t30 26q-30 8-60 0z', '#E5322D') + raya('M33 26q27 7 54 0', 4.5, '#19C9B8') + raya('M10 37q50 9 100 0', 3.5, '#FFD23D" stroke-dasharray="5 6') + flor(36, 16, '#9A5BE0', 8) + flor(52, 5, '#B98AF0', 7) + flor(22, 27, '#B98AF0', 6) + '</g>')
-        + [[6, 60, 0], [112, 64, -1.1]].map(([x, y, d]) => parte('petalo', pieza(`M${x} ${y}q8-6 10 2-4 8-10-2z`, '#B98AF0'), d)).join('');
+      const quieta = ['normal', 'izq', 'cen', 'der'].includes(g), P = '#17120F', L = '#D9544A';
+      const larga = parte('trenzon', [72, 86, 100, 114].map((y, i) => pieza(`M${1 + i} ${y}q11-9 ${20 - i} 0 1 11-${10 - i / 2} 15-10-4-${10 - i / 2}-15z`, P) + raya(`M${7 + i} ${y + 4}q5 1 8 6`, 1.8, '#5A4A42')).join('') + pieza('M7 128h12l3 14-9-4-9 4z', '#FF3FA4'));
+      return parte('hombros', pieza('M0 148q4-26 36-31l24 9 24-9q32 5 36 31z', '#E5322D') + pieza('M22 122l16-6 62 32H56z', '#FF3FA4') + raya('M34 119l56 30', 4, '#FFD23D') + raya('M27 122l46 28', 4, '#19C9B8')) + pieza('M60 24C22 24 12 50 15 86l12 8h66l12-8C108 50 98 24 60 24z', P)
+        + pieza('M60 36c28 0 42 15 42 38 0 32-18 56-42 56S18 106 18 74c0-23 14-38 42-38z', '#C98A5C') + pieza('M60 34Q56 54 17 80 8 40 60 26t43 54Q64 54 60 34z', P) + raya('M60 28v10', 2.5, '#C98A5C') + espejo(larga + punto(19, 91, 3.6, '#FFD23D'))
+        + espejo('<circle cx="32" cy="97" r="10" fill="#E2453F" opacity=".6"/>') + `<g class="ojos"><g>${ojo(42, 80, g, { r: 11, p: 5.5 })}</g><g class="guino">${ojo(78, 80, g, { r: 11, p: 5.5 })}</g></g>`
+        + (g === 'pierde' ? cejas(64, g, P, 41, 11, 7) : parte('ceja burla', raya('M29 65q9-10 23-6', 5.5, P)) + parte('ceja burla otra', raya('M91 65q-9-10-23-6', 5.5, P))) + pieza('M51 95q-2-8 5-8 4-4 8 0 7 0 5 8-9 6-18 0z', '#B87648')
+        + (quieta ? parte('boca sonrisa', `<path d="M36 105q24 7 48 0-3 21-24 21t-24-21z" fill="#5E1018" stroke="${L}" stroke-width="4" stroke-linejoin="round"/><path d="M40 108q20 5 40 0l-4 7q-16 4-32 0z" fill="#fff"/><path d="M48 122q12-6 24 0-12 6-24 0z" fill="#F0687A"/>`) : boca(60, 106, g === 'gana' ? 56 : 42, g, { labio: L }))
+        + parte('sombrero', pieza('M-10 40Q-4 26 26 28h68q30-2 36 12-24 10-70 10T-10 40z', '#6E4526') + pieza('M27 34Q24-2 42-6q10-1 18 4 8-5 18-4 18 4 15 40-33 7-66 0z', '#8A5A33') + raya('M42 0q10 2 18 8 8-6 17-8', 3, '#6E4526') + pieza('M27 24q33 8 66 0v11q-33 7-66 0z', '#2A1A12') + raya('M30 30q30 7 60 0', 2.6, '#E5322D'));
     },
-    cuerpo: (x, p) => p(HOMBROS, '#9A5BE0') + espejoC(raya('M-90 128q14-50 58-66', 8, '#FFD23D') + raya('M-82 150q16-56 58-76', 6, '#FF6FB5') + raya('M-66 160q14-48 46-70', 7, '#19C9B8') + raya('M-40 58q14 28 40 40', 4)) + p('M-20 50h40L0 84z', '#FFFDF6') + punto(0, 96, 9, '#DDE2E8') + raya('M0 105v18', 4),
+    cuerpo: (x, p) => p(HOMBROS, '#E5322D') + espejoC(raya('M-84 150q6-42 24-62M-66 156q4-40 20-58', 3.5, '#B81F1C')) + p('M-26 50h52l-10 16h-32z', '#FFFDF6') + p('M-64 60l34-10L78 160H6z', '#FF3FA4') + raya('M-46 56L60 160', 8, '#FFD23D') + raya('M-55 59L34 160', 7, '#19C9B8') + raya('M-36 53L74 158', 4, '#7A2E8E') + p('M-62 56q14-14 30-4 2 14-10 20-18 0-20-16z', '#FF3FA4'),
   },
   { // La pareja perfecta de Machinzote: moño con forma de queque, boa fucsia y cara de «¿y a mí qué?»
     n: 'Equeca', a: '#B6E32E', b: '#FF2E93', c: '#E5322D', tam: .86,
@@ -504,3 +504,5 @@ function ring(m1, m2, g1 = 'normal', g2 = 'normal') {
     <g transform="translate(54 126) scale(.73)"><g class="versus-estrella"><path d="M200 208l13 24 27-8-8 27 24 13-24 13 8 27-27-8-13 24-13-24-27 8 8-27-24-13 24-13-8-27 27 8z" fill="#FF3FA4" stroke="#FF3FA4" stroke-width="16" stroke-linejoin="round"/><path d="M200 208l13 24 27-8-8 27 24 13-24 13 8 27-27-8-13 24-13-24-27 8 8-27-24-13 24-13-8-27 27 8z" fill="#1A1210" stroke="#19E3C8" stroke-width="7" stroke-linejoin="round"/>
     <text x="200" y="277" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="35" fill="#FFE83D" stroke="#E5133A" stroke-width="5" paint-order="stroke">VS</text></g></g></svg>`;
 }
+// Los retirados no se pueden elegir, pero siguen acá porque el número de cada uno está guardado en los celulares.
+const libreDesde = (m, usadas = []) => { for (let k = 0; k < MASCARAS.length; k++) { const i = (m + k) % MASCARAS.length; if (!MASCARAS[i].retirado && !usadas.includes(i)) return i; } return 0; };

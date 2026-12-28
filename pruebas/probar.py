@@ -4,7 +4,7 @@
      frente:cuatro,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas · preguntas
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
             acaba(); robots(False); foto(A, f'{g}-finA'); foto(B, f'{g}-finB'); c = cuenta(); assert sum(c) == i + 1, c; A.wait_for_function("c=>[...document.querySelectorAll('#vs b')].map(b=>+b.textContent).join()===c", arg=','.join(map(str, c[:2])), timeout=4000); print(f'{g}: OK')
     else:
         g = LISTA[0] if LISTA else 'ykp'
-        if QUE not in ('pedidos', 'tiros', 'salas'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
+        if QUE not in ('pedidos', 'tiros', 'salas', 'preguntas'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
         if QUE == 'vuelve':
             A.click('#ok'); B.click('#ok')
             for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
@@ -128,6 +128,14 @@ with sync_playwright() as pw:
             robots(); A.wait_for_timeout(5500); robots(False); A.click('#salir'); B.wait_for_function("document.body.textContent.includes('arrugó')", timeout=8000); juntos(A, B); foto(B, 'salir'); assert sum(cuenta()) == 0
             A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
             B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-s]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+        elif QUE == 'preguntas':
+            A.click('#preg'); [p.wait_for_selector('.pregunta', timeout=6000) for p in (A, B)]; q, r = (A, B) if A.locator('[data-q]').count() else (B, A); foto(q, 'preg-elige'); foto(r, 'preg-espera')
+            q.locator('[data-q]').first.click(); r.wait_for_selector('#res', timeout=6000); foto(r, 'preg-contesta'); r.fill('#res', 'Te juro que <b>no</b>'); r.click('#ok'); q.wait_for_selector('#floro', timeout=6000); foto(q, 'preg-crees'); q.click('#floro')
+            [p.wait_for_selector('#sig', timeout=6000) for p in (A, B)]; foto(r, 'preg-floro'); assert r.evaluate("PQ().t[S.yo.u].floro") == 1; q.locator('.tiros button').first.click(); r.wait_for_function("document.querySelector('#pista').textContent.includes('te tiró')", timeout=4000); print('pregunta, respuesta y floro: OK')
+            r.click('#sig'); r.wait_for_selector('#prop', timeout=6000); r.fill('#prop', '¿Y tú <b>qué</b>?'); r.click('#ok'); q.wait_for_selector('#paso', timeout=6000); q.click('#paso'); [p.wait_for_selector('#sig', timeout=6000) for p in (A, B)]; foto(q, 'preg-paso'); print('pregunta propia y «Paso»: OK')
+            A.click('#sig'); [p.wait_for_selector('[data-v]:not(nav *)', timeout=6000) for p in (A, B)]; foto(A, 'preg-dos'); A.locator('.pregunta [data-v]').first.click(); B.goto('about:blank'); B.goto(URL); juntos(B); B.click('#preg'); B.locator('.pregunta [data-v]').first.click(timeout=9000)
+            [p.wait_for_selector('#sig', timeout=9000) for p in (A, B)]; foto(A, 'preg-pelea'); assert A.evaluate('JSON.stringify(PQ().p)+PQ().n') == B.evaluate('JSON.stringify(PQ().p)+PQ().n'); print('los dos a la vez, aunque uno recargue: OK')
+            A.click('#salir'); juntos(A); B.click('#sig'); A.wait_for_function("document.querySelector('#pista').textContent.includes('preguntas')", timeout=5000); assert A.evaluate('vista') == 'sala'; B.click('#salir'); juntos(B); A.click('nav [data-v=lista]'); pide(A, 'ojo'); arranque(A, B); print('salir y pasar a un juego: OK')
         elif QUE == 'salas':   # dos salas con personas distintas: saltar de una a otra sin perder nada
             A.click('nav [data-v=salas]'); assert A.locator('.salas li').count() == 1; A.wait_for_function("document.querySelector('.salas small').textContent==='Están los dos'"); A.click('#otra'); foto(A, 'salas-otra')
             B.wait_for_function("document.body.textContent.includes('Falta Ana')", timeout=12000); C = movil('C', False); C.goto(enlace(A).split('#')[0].replace(enlace(A).split('#')[0], URL) + '#' + enlace(A).split('#')[1]); C.click('#ir'); perfil(C, 'Beto', 12); juntos(A, C)
@@ -190,9 +198,9 @@ with sync_playwright() as pw:
             F = movil('F', False); F.goto(mia); juntos(F); print('entrada de Ana en otro celular: OK')
         elif QUE == 'marcador':
             robots(); acaba(); robots(False); [p.click('#salir') for p in (A, B)]; juntos(A, B); [p.click('nav [data-v=marcador]') for p in (A, B)]; foto(B, 'marcador-B')
-            A.click('[data-d]'); foto(A, 'marcador-viejo'); A.click('#vol'); assert A.locator('.versus').count()
+            assert A.locator('.versus').count() == 1 and not A.locator('.ultimos').count()
             A.evaluate("()=>{const [u,r]=Object.entries(S.riv)[0],P={id:'abcdefgh',g:'hilo',q:piqueCon(u).id,s:'x',c:'Algo <b>',x:'',i:[0,0],p:[S.yo,{u,n:r.n,m:r.m}],d:[[200,1],[300,0]]};registra(P,[],0,resultado(P,[]));marcador()}")
-            B.wait_for_function("document.querySelectorAll('.ultimos li').length===2", timeout=6000); foto(B, 'marcador-llega'); cuenta(); q = [p.evaluate('Object.values(S.piques)[0].pts') for p in (A, B)]; assert q[0] == q[1][::-1] and sum(q[0]) == 2, q; print('el resultado que faltaba llega solo: OK')
+            B.wait_for_function("Object.values(S.duelos).filter(d=>d.est==='hecho').length===2", timeout=6000); foto(B, 'marcador-llega'); cuenta(); q = [p.evaluate('Object.values(S.piques)[0].pts') for p in (A, B)]; assert q[0] == q[1][::-1] and sum(q[0]) == 2, q; print('el resultado que faltaba llega solo: OK')
             A.evaluate("""()=>{const [u,r]=Object.entries(S.riv)[0],q=[S.yo,{u,n:'<img src=x onerror=window.MAL=1>',m:1}],h='<img src=x onerror=window.MAL=1>';
               sala.manda('cie','__proto__');sala.manda('est',{r:['9',{},-4],q:[null,{id:'__proto__',c:h,pts:[1,2]},{id:h,c:h,pts:[1,2]},{id:'ppppppp1',c:h,pts:[h,2],ts:1,fin:1},{id:'ppppppp2',c:h,pts:[3,2],ts:h,fin:true,pag:h}],d:[null,{P:{id:h,g:'ya',p:q,v:{}}},{P:{id:'zzzzzzzz',g:'ya',s:h,c:h,p:q,v:{pts:[h,0],gana:0,det:[]}}},{P:{id:'yyyyyyyy',g:'stop',q:h,s:h,c:h,p:q,i:[h,2],v:{pts:[30,10],gana:0,uni:h,det:[[h,h,h,h]]}}},{P:{id:'xxxxxxxx',g:'constructor',p:q}}]});sala.envia({t:'mira',g:h});sala.envia({t:'tira',k:h});sala.envia({t:'va',va:{k:h,v:h,y:h}});sala.manda('jue',{id:'aaaaaaaa',g:'__proto__',q:'aaaaaaaa',s:'',c:'',n:99});sala.envia({t:'hola',n:'Ana',m:0,te:sala.otroSes,na:h,co:[h,h,h]});sala.manda('non',{n:h})}""")
             B.wait_for_timeout(1500); assert B.evaluate('vista') == 'marcador'; assert B.evaluate("!('ppppppp1' in S.piques)&&S.piques.ppppppp2.pag===false"); foto(B, 'marcador-raro'); B.evaluate("()=>{final(S.duelos.yyyyyyyy.P,[],S.duelos.yyyyyyyy.rol)}"); B.wait_for_timeout(300); foto(B, 'marcador-malo'); assert not B.evaluate("window.MAL") and not B.evaluate("'zzzzzzzz' in S.duelos")

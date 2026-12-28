@@ -10,7 +10,7 @@ const BICHOS = [CUCA, CUCA.replace('#7A3B17', '#FFC62B'), '<ellipse cx="50" cy="
 
 JUEGOS.push(
   {
-    id: 'combi', nom: 'La combi', tipo: 'duelo', nuevo: true, lema: 'Esquiva huecos y mototaxis. ¡Sube, sube, que hay sitio!',
+    id: 'combi', nom: 'La combi', tipo: 'duelo', lema: 'Esquiva huecos y mototaxis. ¡Sube, sube, que hay sitio!',
     reglas: ['Toca a la izquierda o a la derecha para cambiar de carril.', 'Cada metro suma 1 y cada pasajero suma 10.', 'Va cada vez más rápido. Si chocas, ahí quedas.'],
     icono: '<path d="M8 16q0-6 6-6h36q8 0 10 10l2 14v14H8z"/><path d="M14 18h12v12H14zM30 18h12v12H30zM46 18h5l4 12h-9z" fill="var(--papel)"/><path d="M8 36h54v5H8z" fill="var(--rojo)"/><circle cx="20" cy="49" r="8"/><circle cx="48" cy="49" r="8"/><circle cx="20" cy="49" r="3" fill="var(--papel)"/><circle cx="48" cy="49" r="3" fill="var(--papel)"/>',
     hacer(el, r, fin) {
@@ -45,7 +45,7 @@ JUEGOS.push(
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0] + a[1] * 10, b[0] + b[1] * 10], uni: 'Puntos', detalle: fila(a[0], 'metros', b[0]) + fila(a[1], 'pasajeros', b[1]) }; },
   },
   {
-    id: 'cucas', nom: 'Sayonarazo', tipo: 'duelo', nuevo: true, lema: 'Mata cucarachas a sayonarazos. Al cuy ni lo toques.',
+    id: 'cucas', nom: 'Sayonarazo', tipo: 'duelo', lema: 'Mata cucarachas a sayonarazos. Al cuy ni lo toques.',
     reglas: ['Toca las cucarachas antes de que se escondan: 1 punto.', 'La dorada vale 3, pero se va volando.', 'Si le das al cuy, pierdes 2. Son 25 segundos.'],
     icono: '<path d="M32 4c11 0 15 11 13 22-1 9-1 13 0 20 1 9-5 15-13 15s-14-6-13-15c1-7 1-11 0-20C17 15 21 4 32 4z"/><path d="M32 18c-7 5-10 11-11 19M32 18c7 5 10 11 11 19" stroke="var(--rojo)" stroke-width="5" fill="none" stroke-linecap="round"/>',
     async hacer(el, r, fin) {
@@ -67,7 +67,7 @@ JUEGOS.push(
     cuenta(P) { const [a, b] = P.d, p = d => d[0] + d[1] * 3 - d[2] * 2; return { pts: [p(a), p(b)], uni: 'Puntos', detalle: fila(a[0], 'cucarachas', b[0]) + fila(a[1], 'doradas', b[1]) + fila(a[2], 'golpes al cuy', b[2]) }; },
   },
   {
-    id: 'tacho', nom: 'Al tacho', tipo: 'duelo', nuevo: true, lema: 'Ocho bolas de papel, un tacho y bastante viento.',
+    id: 'tacho', nom: 'Al tacho', tipo: 'duelo', lema: 'Ocho bolas de papel, un tacho y bastante viento.',
     reglas: ['Jala la bola para atrás y suéltala, como honda.', 'Fíjate en el viento: cambia en cada tiro.', 'Son 8 tiros. Si empatan, gana la mejor racha.'],
     icono: '<path d="M14 26h36l-4 34H18z"/><path d="M10 20h44v7H10z" fill="var(--rojo)"/><path d="M25 34l2 20M39 34l-2 20" stroke="var(--papel)" stroke-width="4"/><path d="M27 4l9-2 7 6-3 9-10 1-5-7z"/>',
     async hacer(el, r, fin) {
@@ -108,7 +108,7 @@ JUEGOS.push(
     cuenta(P) { const n = P.d.map(d => d.reduce((a, b) => a + b)), racha = P.d.map(d => Math.max(...d.join('').split('0').map(s => s.length))); return { pts: n, uni: 'Bolas que entraron', desempate: racha, detalle: fila(racha[0], 'mejor racha', racha[1]) }; },
   },
   {
-    id: 'hilo', nom: 'Al hilo', tipo: 'duelo', nuevo: true, lema: 'Del 1 al 25, en orden y sin respirar.',
+    id: 'hilo', nom: 'Al hilo', tipo: 'duelo', lema: 'Del 1 al 25, en orden y sin respirar.',
     reglas: ['Toca los números en orden, del 1 al 25.', 'Si te equivocas, un segundo más.', 'Los dos tienen los mismos números. Gana el más rápido.'],
     icono: '<rect x="4" y="4" width="17" height="17" rx="3" fill="var(--rojo)"/><rect x="24" y="4" width="17" height="17" rx="3"/><rect x="44" y="4" width="17" height="17" rx="3"/><rect x="4" y="24" width="17" height="17" rx="3"/><rect x="24" y="24" width="17" height="17" rx="3" fill="var(--rojo)"/><rect x="44" y="24" width="17" height="17" rx="3"/><rect x="4" y="44" width="17" height="17" rx="3"/><rect x="24" y="44" width="17" height="17" rx="3"/><rect x="44" y="44" width="17" height="17" rx="3" fill="var(--rojo)"/>',
     hacer(el, r, fin) {
@@ -124,13 +124,13 @@ JUEGOS.push(
     vale: d => enteros(d, 2, 0, 1800) && d[0] > 20,
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0], b[0]], menos: true, ver: v => (v / 10).toFixed(1) + ' s', uni: 'Tiempo', desempate: [a[1], b[1]], detalle: fila(a[1], 'fallas', b[1]) }; },
   },
-  { id: 'cuatro', nom: 'Cuatro en raya', tipo: 'vivo', nuevo: true, lema: 'El de toda la vida. Junta cuatro antes que el otro.',
+  { id: 'cuatro', nom: 'Cuatro en raya', tipo: 'vivo', lema: 'El de toda la vida. Junta cuatro antes que el otro.',
     reglas: ['Por turnos, cada uno suelta una ficha.', 'Gana el que junta cuatro: echadas, paradas o en diagonal.', 'Tienen 20 segundos por jugada. Si se acaba, cae a la suerte.'],
     icono: '<rect x="4" y="8" width="56" height="48" rx="7"/><g fill="var(--papel)"><circle cx="16" cy="20" r="5"/><circle cx="32" cy="20" r="5"/><circle cx="48" cy="20" r="5"/><circle cx="16" cy="44" r="5"/></g><g fill="var(--rojo)"><circle cx="16" cy="32" r="5"/><circle cx="32" cy="32" r="5"/><circle cx="48" cy="32" r="5"/><circle cx="32" cy="44" r="5"/><circle cx="48" cy="44" r="5"/></g>' },
-  { id: 'soga', nom: 'Jala la soga', tipo: 'vivo', nuevo: true, lema: 'Toca como loco y arrástralo al charco.',
+  { id: 'soga', nom: 'Jala la soga', tipo: 'vivo', lema: 'Toca como loco y arrástralo al charco.',
     reglas: ['Cuando diga «¡JALEN!», toca el botón lo más rápido que puedas.', 'Cada ronda dura 8 segundos. Vale con dos dedos.', 'Gana el que se lleva 2 rondas.'],
     icono: '<path d="M2 28q8-6 15 0t15 0 15 0 15 0v9q-8 6-15 0t-15 0-15 0-15 0z"/><path d="M28 20h8v26h-8z" fill="var(--rojo)"/><path d="M20 56q12-8 24 0z"/>' },
-  { id: 'stop', nom: '¡Stop!', tipo: 'vivo', nuevo: true, lema: 'Una letra, cinco casilleros y a pelear por si vale o no vale.',
+  { id: 'stop', nom: '¡Stop!', tipo: 'vivo', lema: 'Una letra, cinco casilleros y a pelear por si vale o no vale.',
     reglas: ['Sale una letra: llena los 5 casilleros con palabras que empiecen así.', 'El que acaba primero dice ¡STOP! y al otro le quedan 5 segundos.', 'Cada uno revisa las del otro. Bien, 10. Repetida, 5. Floro, cero.'],
     icono: '<path d="M21 4h22l17 17v22L43 60H21L4 43V21z" fill="var(--rojo)"/><path d="M22 36V20q0-3 3-3t3 3v-4q0-3 3-3t3 3v4q0-3 3-3t3 3v17q0 13-10 13-6 0-9-6l-6-9q3-4 7 1z" fill="var(--papel)"/>' },
 );
@@ -139,8 +139,9 @@ JUEGOS.forEach(j => { JUEGO[j.id] = j; });
 JUEGO.dudo = { id: 'dudo', nom: 'Dudo', tipo: 'vivo', retirado: true };
 const CATEGORIAS = [
   ['Malicia', ['minas', 'mentira', 'torres', 'penal', 'ykp', 'naval', 'palabra']],
-  ['Reflejos', ['ya', 'cucas', 'combi', 'soga', 'tinta', 'globo', 'tacho', 'reloj']],
-  ['Coco', ['stop', 'cuatro', 'hilo', 'memo', 'ojo', 'copia']],
+  ['Reflejos', ['punto', 'ya', 'cucas', 'tinta', 'globo', 'reloj']],
+  ['Vicio', ['gallito', 'piso', 'cuy', 'combi', 'tacho', 'soga']],
+  ['Coco', ['jerga', 'vuelto', 'stop', 'cuatro', 'hilo', 'memo', 'ojo', 'copia']],
 ];
 Object.assign(EMPIEZA, { hilo: '0/25', stop: '0/5' });
 Object.assign(UNI, { cuatro: 'Partida ganada', soga: 'Rondas ganadas', stop: 'Puntos' });

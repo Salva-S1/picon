@@ -89,7 +89,7 @@ class Sala {
     else if (p.t === 'falta' && Array.isArray(p.l)) p.l.slice(0, 40).forEach(i => this.sal[i] && this.envia(this.sal[i]));
   }
   // Los dos con el mismo personaje no se puede: cede siempre el mismo lado.
-  sinRepetir() { if (this.rol && this.otro.m === S.yo.m) { cambiaCara((S.yo.m + 1) % MASCARAS.length); pista(`Ese personaje ya lo tiene ${this.otro.n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); } }
+  sinRepetir() { if (this.rol && this.otro.m === S.yo.m) { cambiaCara(libreDesde(S.yo.m + 1)); pista(`Ese personaje ya lo tiene ${this.otro.n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); } }
   // Marcador en vivo: lo que el otro va haciendo llega al momento.
   alVa(x, g) {
     if (!x || typeof x.k !== 'string' || typeof x.v !== 'string') return; const nuevo = { v: x.v.slice(0, 9), y: lim(Math.trunc(+x.y) || 0, 0, 999) }, antes = this.vas[x.k]; if (antes?.v === nuevo.v && antes?.y === nuevo.y) return;
@@ -120,7 +120,7 @@ function vigila() {
 // --- Ponerse de acuerdo ------------------------------------------------------------
 function conectaSala() {
   if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new Sala(S.sala.cod);
-  s.oye.est = recibeEstado; oyeCierre(s);
+  s.oye.est = recibeEstado; s.oye.preg = x => recibePreg(s, x); oyeCierre(s);
   s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} es ${MASCARAS[o.m].n}`, 2600); };
   s.oye.jue = q => { if (!parVale(q) || !Number.isInteger(q.n)) return; const n = S.sala.n || 0; if (q.n < n || q.n === n && s.rol === 0) return; const igual = s.P && !s.fin && s.P.g === q.g; S.sala.n = q.n;
     if (s.fin && $('.fin')) return s.invita(q); if (!igual) { vibra(120); pista(`${s.otro.n} eligió ${JUEGO[q.g].nom}`, 2600); } empieza(q, igual && s.dije); };
@@ -128,7 +128,7 @@ function conectaSala() {
   // Cada vez que los dos quedan conectados comparan: en qué juego estaban y quién ya lo terminó.
   s.alListo = async () => {
     try {
-      mandaEstado(); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
+      mandaEstado(); if (PQ()) s.manda('preg', { E: PQ() }); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
       if (Number.isInteger(q?.n) && (q.n > n || q.n === n && s.rol === 1)) { S.sala.n = q.n; if (suyo?.id !== S.sala.P?.id) { if (s.P && !s.fin) suelta(); S.sala.P = suyo ? nuevoP(suyo) : null; } }
       const P = S.sala.P, id = P?.id, hecha = () => !!id && (S.duelos[id]?.est === 'hecho' || s.llego?.id === id), h = await s.cambia('res', { id: id || '', h: hecha() });
       if (id && h?.id === id && !h.h && !hecha()) {
@@ -137,7 +137,7 @@ function conectaSala() {
       }
       if (id && s.fin === id) return s.reofrece?.();
       if (id && s.llego?.id === id && S.duelos[id]?.est !== 'hecho') { s.P = s.llego; return cierraPartida(s, []); }
-      if (s.fin && $('.fin')) return; const estaba = s.P && !s.fin; if (!estaba) pista(`Entró ${s.otro.n}`, 2200); suelta(); if (estaba || vista === 'sala') vistaSala();
+      if (s.fin && $('.fin')) return; const estaba = s.P && !s.fin; if (!estaba) pista(`Entró ${s.otro.n}`, 2200); suelta(); if (enPreguntas()) return; if (estaba || vista === 'sala') vistaSala();
     } catch (e) { if (e !== 'corte') throw e; }
   };
 }

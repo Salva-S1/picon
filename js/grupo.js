@@ -3,8 +3,10 @@
 // Todo lo que se comparte solo crece (quién está listo, qué sacó, quién se salió), así que juntar dos versiones siempre da lo mismo.
 const MAX_GRUPO = 6, TOPE = 40;
 // Los juegos donde cada uno juega lo suyo. [cómo se escribe el puntaje, qué se cuenta, 1 si gana el más bajo]
-const MIDE = { cucas: [String, 'Puntos'], combi: [String, 'Puntos'], tinta: [String, 'Puntos'], globo: [String, 'Puntos'], tacho: [String, 'Bolas que entraron'], reloj: [v => seg(v), 'Error total', 1], hilo: [v => (v / 10).toFixed(1) + ' s', 'Tiempo', 1], memo: [String, 'Vueltas completas'], ojo: [String, 'Puntos'], copia: [v => v + '%', 'Parecido'] };
+const MIDE = { cucas: [String, 'Puntos'], combi: [String, 'Puntos'], tinta: [String, 'Puntos'], globo: [String, 'Puntos'], tacho: [String, 'Bolas que entraron'], reloj: [v => seg(v), 'Error total', 1], hilo: [v => (v / 10).toFixed(1) + ' s', 'Tiempo', 1], memo: [String, 'Vueltas completas'], ojo: [String, 'Puntos'], copia: [v => v + '%', 'Parecido'],
+  gallito: [String, 'Postes en el mejor vuelo'], piso: [String, 'Pisos'], punto: [String, 'Puntos'], vuelto: [String, 'Clientes atendidos'], cuy: [String, 'Veces que lo encontró'], jerga: [String, 'Puntos'] };
 const DE_GRUPO = Object.keys(MIDE);
+const CAT_GRUPO = CATEGORIAS.map(([n, l]) => [n, l.filter(g => MIDE[g])]).filter(c => c[1].length);
 let grupo = null;
 const G = () => S.grupos[S.gr];
 const uVale = u => typeof u === 'string' && /^[a-z0-9][\w:-]{3,23}$/i.test(u);
@@ -95,7 +97,7 @@ class Grupo {
       // Séptimo: el que acaba de llegar se va.
       const otros = Object.values(this.aca).filter(x => Date.now() - x.visto < 9500); if (otros.length >= MAX_GRUPO && otros.every(x => x.e > mio) && !ultima(g.pq)?.q.includes(S.yo.u)) { const c = this.cod; dejaGrupo(); delete S.grupos[c]; guarda(); return aviso('El grupo está lleno', 'Ya hay seis adentro. Arma otro grupo o espera a que alguien salga.'); }
       if (!estaba) { this.sigo(); if (vista && this.saludo) pista(`Entró ${g.gente[p.de].n}`, 2000); } this.saludo = true;
-      if (p.m === S.yo.m && S.yo.u > p.de) { const usadas = new Set(Object.values(g.gente).map(x => x.m)); cambiaCara(MASCARAS.findIndex((_, i) => !usadas.has(i))); pista(`Ese personaje ya lo tiene ${g.gente[p.de].n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); }
+      if (p.m === S.yo.m && S.yo.u > p.de) { cambiaCara(libreDesde(0, Object.values(g.gente).map(x => x.m))); pista(`Ese personaje ya lo tiene ${g.gente[p.de].n}. Te tocó ${MASCARAS[S.yo.m].n}`, 4000); }
       this.alVa(p.de, p.va); if (p.E) { mezcla(g, p.E); guarda(); } if (p.h !== huella(g)) this.cuenta(); pasa();
     } else if (!a) return;
     else if (p.t === 'va') { a.visto = Date.now(); this.alVa(p.de, p.va); }
@@ -201,9 +203,9 @@ function vistaEspera(R) {
 }
 const listaGrupo = () => {
   if (!puedeElegir()) return vistaGrupo(); const pq = G().pq, abierto = pq && !cerrado(pq);
-  const m = ver(`<h1 class="titulo">¿A qué jugamos?</h1><div class="lista">${DE_GRUPO.map(g => `<button data-g="${g}"><svg viewBox="0 0 64 64" aria-hidden="true">${JUEGO[g].icono}</svg><span><b>${JUEGO[g].nom}</b></span></button>`).join('')}</div><button class="enlace" id="suerte">Que decida la suerte</button>`, { nav: 'lista', clase: 'pagina' });
+  pestana = Math.min(pestana, CAT_GRUPO.length - 1); const m = ver(rejilla('¿A qué jugamos?', CAT_GRUPO), { nav: 'lista', clase: 'pagina' });
   const elige = g => abierto ? lanzaJuego(g) : eligeCastigo(g, 'El último del pique…', 'Que empiece', c => lanzaJuego(g, c), CASTIGOS_GRUPO);
-  $$('[data-g]', m).forEach(b => b.onclick = () => elige(b.dataset.g)); $('#suerte', m).onclick = () => elige(azarDe(DE_GRUPO));
+  armaRejilla(m, elige, CAT_GRUPO);
 };
 const CASTIGOS_GRUPO = ['Paga el próximo delivery', 'Invita el pollo a la brasa', 'Invita el chifa la próxima vez que se vean', 'Invita la próxima salchipapa', 'Muestra su última captura de pantalla', 'No se queja de nada hasta mañana', 'Responde una pregunta con la firme, sin floro', 'Reconoce por escrito que perdió', 'Muestra la canción que más escuchó este mes', 'Pasa el último meme que guardó, sea cual sea', 'Se queda con la chapa que le ponga el grupo, un día', 'No usa emojis en 24 horas', 'Debe un favor al que ganó, y se cobra cuando sea', 'Pone la foto de perfil que elija el grupo, por 24 horas', 'Lava los platos la próxima vez que se junten', 'Invita un antojo de hasta S/ 20'];
 const puesto = (l, i, igual) => { while (i && igual(l[i], l[i - 1])) i--; return i + 1; };
