@@ -87,16 +87,17 @@ const COSAS = [
 const cosa = k => `<svg viewBox="0 0 100 100" aria-hidden="true">${COSAS[k].d}</svg>`;
 function ensucia(k, x, y, tam, ms) { const d = suelto(`<svg viewBox="0 0 100 100">${COSAS[k].deja()}</svg>`, x, y, tam), g = Math.random() * 60 - 30, r = `${g}deg`, a = d.animate(QUIETO.matches ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ scale: '.3 .3', rotate: r }, { scale: '1.4 .95', rotate: r, offset: .05 }, { scale: '.92 1.12', rotate: r, offset: .11 }, { scale: '1 1', rotate: r, offset: .17 }, { opacity: 1, scale: '1 1.03', rotate: r, offset: .58, translate: '0 8px' }, { opacity: 0, scale: '.9 1.35', rotate: r, translate: '0 80px' }], { duration: ms }); acabaCon(d, a); }
 // Tira algo de «desde» a «hasta»: toma vuelo, sale disparado, se achata contra la cara y salpica.
-function lanza(k, desde, hasta, tam = 62, ms = 340) {
-  const b = centro(hasta), llega = () => { ensucia(k, b[0], b[1], tam * 2.3, 1200); if (QUIETO.matches) return; salpica(b[0], b[1], COSAS[k].c, 14, .8); rayas(b[0], b[1], tam * 2.6); dolor(hasta); aplasta(hasta, 520); sacude(hasta.closest('.esquinas>div,#blanco,.blanco') || hasta, 15, 420); vibra([30, 20, 45]); };
+function lanza(k, desde, hasta, tam = 62, ms = 340, pega) { // pega: qué le pasa al que recibe, si no es lo de siempre
+  const b = centro(hasta), llega = () => { ensucia(k, b[0], b[1], tam * 2.3, 1200); if (QUIETO.matches) return; salpica(b[0], b[1], COSAS[k].c, 14, .8); rayas(b[0], b[1], tam * 2.6); if (pega) return pega(b[0], b[1]); dolor(hasta); aplasta(hasta, 520); sacude(hasta.closest('.esquinas>div,#blanco,.blanco') || hasta, 15, 420); vibra([30, 20, 45]); };
   if (QUIETO.matches) return llega(); const a = desde ? centro(desde) : [innerWidth * (Math.random() < .5 ? -.15 : 1.15), innerHeight * .8], d = suelto(cosa(k), a[0], a[1], tam), dx = b[0] - a[0], dy = b[1] - a[1], t = desde ? .24 : 0;
-  if (desde) anima(desde, [{ scale: '1 1' }, { scale: '1.2 .7', offset: .2 }, { scale: '.85 1.25', offset: .5 }, { scale: '1 1' }], { duration: 300 });
+  if (desde instanceof HTMLElement) anima(desde, [{ scale: '1 1' }, { scale: '1.2 .7', offset: .2 }, { scale: '.85 1.25', offset: .5 }, { scale: '1 1' }], { duration: 300 });
   d.animate([{ translate: '0 0', scale: '1 1', offset: 0 }, ...(desde ? [{ translate: `${-dx * .08}px 26px`, scale: '1.5 .75', rotate: '-50deg', offset: t }] : []), { translate: `${dx * .5}px ${dy * .5 - 46}px`, scale: '1.9 1.2', rotate: '420deg', offset: t + (1 - t) * .5 }, { translate: `${dx}px ${dy}px`, scale: '1.15 1.15', rotate: '900deg', offset: 1 }], { duration: ms, easing: 'linear' }).onfinish = () => {
     d.animate([{ translate: `${dx}px ${dy}px`, scale: '1.9 .45' }, { translate: `${dx}px ${dy}px`, scale: '2.1 .4' }], { duration: 60 }).onfinish = () => { d.remove(); llega(); }; };
 }
 // Juegos de puntería o de reflejos: ahí el tiro ensucia y asusta, pero la cancha no se mueve.
 const FINOS = ['ya', 'tinta', 'cucas', 'tacho', 'combi', 'hilo', 'reloj', 'memo', 'copia', 'globo'];
-function recibeTiro(k) { // me tiraron algo: se estrella en mi pantalla un ratito
+function recibeTiro(k) { // me tiraron algo: se estrella en mi pantalla un ratito, o en mi personaje si estoy en la portada
+  if ($('main.inicio .arsenal') && $('#hoja').hidden) return $('main').tira(0, k);
   const x = innerWidth * (.24 + Math.random() * .52), y = innerHeight * (.24 + Math.random() * .44), tam = Math.min(innerWidth * .66, 300), fino = $('.jugando') && FINOS.includes(typeof sala === 'object' ? sala?.P?.g : ''), pega = () => { ensucia(k, x, y, tam, 1450); if (QUIETO.matches) return; salpica(x, y, COSAS[k].c, 26, 1.25); rayas(x, y, tam * 1.5); vibra([110, 40, 70]); if (fino) { sacude($('header'), 9, 320); sacude($('#vs'), 9, 320); } else impacto(1.15, [x, y]); };
   if (QUIETO.matches) return pega(); const d = suelto(cosa(k), x, y, tam * .6), g = Math.random() < .5 ? -1 : 1;
   d.animate([{ scale: .05, translate: `${g * 45}vw -70vh`, rotate: `${g * -800}deg` }, { scale: 1.9, translate: '0 0', rotate: '0deg' }], { duration: 250, easing: 'cubic-bezier(.5,0,1,.6)' }).onfinish = () => { d.animate([{ scale: '2.5 1.5' }, { scale: '2.7 1.35' }], { duration: 70 }).onfinish = () => { d.remove(); pega(); }; };
@@ -137,13 +138,16 @@ function celebra(m, P, gana, rol) {
 }
 // Portada: si les tocas la cara, el otro se le viene encima y le mete su golpe.
 function peleaEnPortada(m) {
-  const n = [0, 0], gs = $$('.pelea', m); gs.forEach((g, i) => { g.onpointerdown = e => {
-    const lado = i ? 1 : -1, c = $('.cara', g), ko = ++n[i] % 6 === 0, x = e.clientX, y = e.clientY;
-    anima(gs[1 - i], [{ translate: '0 0' }, { translate: `${lado * -22}px 0`, rotate: `${lado * -5}deg`, offset: .12 }, { translate: `${lado * 88}px -12px`, rotate: `${lado * 13}deg`, scale: '1.12 .94', offset: .32 }, { translate: `${lado * 88}px -12px`, rotate: `${lado * 13}deg`, scale: '1.12 .94', offset: .5 }, { translate: '0 0' }], { duration: 400, easing: 'linear' });
+  const n = [0, 0], gs = $$('.pelea', m);
+  const recibe = (i, x, y) => {
+    const g = gs[i], lado = i ? 1 : -1, c = $('.cara', g), ko = ++n[i] % 6 === 0;
     if (!ko) golpe([x, y], azarDe(['¡PUM!', '¡ZAS!', '¡AUCH!', '¡ASU!', '¡OE!', '¡TOMA!']), { tam: 185, color: i ? '#8FE3F2' : '#FFC62B', fuerza: .7 }); vibra(ko ? [120, 40, 200] : [40, 20, 60]); salpica(x, y, ['#FFF6E0', '#FFC62B', '#E5322D'], 9, .8); if (c) dolor(c, c.dataset.m, ko ? 1500 : 420);
     if (!ko) return anima(g, [{ translate: '0 0', scale: '1 1' }, { translate: `${lado * 34}px 6px`, rotate: `${lado * 17}deg`, scale: '.8 1.12', offset: .1 }, { translate: `${lado * 34}px 6px`, rotate: `${lado * 17}deg`, scale: '.8 1.12', offset: .34 }, { translate: `${lado * -18}px 0`, rotate: `${lado * -10}deg`, scale: '1.1 .92', offset: .56 }, { translate: `${lado * 9}px 0`, rotate: `${lado * 5}deg`, offset: .77 }, { translate: '0 0' }], { duration: 460, easing: 'linear' });
     // K.O.: se va al piso y vuelve a salir de un salto
     impacto(1.3, [x, y]); destello(); golpe([x, Math.max(120, y - 70)], '¡K.O.!', { tam: 250, color: '#FF7A6E', ms: 1300, fuerza: 0 });
     anima(g, [{ translate: '0 0' }, { translate: `${lado * 26}px -44px`, rotate: `${lado * 24}deg`, scale: '.8 1.25', offset: .08 }, { translate: `${lado * 26}px -44px`, rotate: `${lado * 24}deg`, scale: '.8 1.25', offset: .15 }, { translate: `${lado * 60}px 300px`, rotate: `${lado * 96}deg`, offset: .36 }, { translate: `0 300px`, rotate: '0deg', offset: .68 }, { translate: '0 -34px', scale: '.85 1.22', offset: .82 }, { translate: '0 10px', scale: '1.16 .82', offset: .91 }, { translate: '0 0', scale: '1 1' }], { duration: 1600, easing: 'linear' });
-  }; });
+  };
+  gs.forEach((g, i) => { g.onpointerdown = e => { const lado = i ? 1 : -1; anima(gs[1 - i], [{ translate: '0 0' }, { translate: `${lado * -22}px 0`, rotate: `${lado * -5}deg`, offset: .12 }, { translate: `${lado * 88}px -12px`, rotate: `${lado * 13}deg`, scale: '1.12 .94', offset: .32 }, { translate: `${lado * 88}px -12px`, rotate: `${lado * 13}deg`, scale: '1.12 .94', offset: .5 }, { translate: '0 0' }], { duration: 400, easing: 'linear' }); recibe(i, e.clientX, e.clientY); }; });
+  // Lo que se tiran: 1 es el otro (le tiro yo) y 0 soy yo (me tiraron).
+  m.tira = (i, k, desde) => { const l = i ? 1 : -1; anima(gs[1 - i], [{ translate: '0 0' }, { translate: `${l * -20}px 4px`, rotate: `${l * -12}deg`, offset: .3 }, { translate: `${l * 24}px -8px`, rotate: `${l * 14}deg`, offset: .55 }, { translate: '0 0' }], { duration: 420 }); lanza(k, desde || $('.cara', gs[1 - i]), $('.cara', gs[i]), 74, 360, (x, y) => recibe(i, x, y)); };
 }

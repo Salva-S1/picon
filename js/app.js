@@ -89,7 +89,8 @@ const CAMBIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0
 function tuCara(d) { d.classList.add('mia'); d.insertAdjacentHTML('beforeend', `<button class="tirale" aria-label="Cambiar de personaje">${CAMBIO}</button>`); d.onclick = hojaCaras; }
 const elRival = () => S.riv[S.sala?.con];
 const tanteo = r => r.fuera ? '' : `<p class="tanteo"><span>${esc(S.yo.n)}</span><b>${r.g}</b><i>a</i><b>${r.p}</b><span>${esc(r.n)}<small class="conectado" ${conectado() ? '' : 'hidden'}>conectado</small></span></p>`;
-const portada = (r, abajo, quieta) => { const yo = S.yo, m = ver(`<section class="cartel">${ring(yo?.m ?? (r?.m === 0 ? 1 : 0), r?.m ?? (yo?.m === 1 ? 0 : 1))}${r ? tanteo(r) : ''}</section><section class="hoy">${abajo}</section>`, { nav: 'sala', clase: 'inicio' + (quieta === true ? ' quieta' : '') }); peleaEnPortada(m); return m; };
+const portada = (r, abajo, quieta) => { const yo = S.yo, m = ver(`<section class="cartel">${ring(yo?.m ?? (r?.m === 0 ? 1 : 0), r?.m ?? (yo?.m === 1 ? 0 : 1))}${r ? tanteo(r) : ''}${r && conectado() ? `<div class="arsenal" role="group" aria-label="Tirarle algo a ${esc(r.n)}">${COSAS.map((c, k) => `<button data-t="${k}" aria-label="Tirarle ${c.n}">${cosa(k)}</button>`).join('')}</div>` : ''}</section><section class="hoy">${abajo}</section>`, { nav: 'sala', clase: 'inicio' + (quieta === true ? ' quieta' : '') }); peleaEnPortada(m); $$('.arsenal button', m).forEach(b => b.onclick = () => { if (!conectado() || Date.now() - ultimoTiro < 450) return; ultimoTiro = Date.now(); const k = +b.dataset.t; sala.envia({ t: 'tira', k }); m.tira(1, k, b); }); return m; };
+let ultimoTiro = 0;
 
 // La pestaña Sala: sin sala, esperando al otro o ya los dos adentro.
 function vistaSala(quieta) {

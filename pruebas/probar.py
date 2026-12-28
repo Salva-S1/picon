@@ -4,7 +4,7 @@
      frente:cuatro,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
             acaba(); robots(False); foto(A, f'{g}-finA'); foto(B, f'{g}-finB'); c = cuenta(); assert sum(c) == i + 1, c; A.wait_for_function("c=>[...document.querySelectorAll('#vs b')].map(b=>+b.textContent).join()===c", arg=','.join(map(str, c[:2])), timeout=4000); print(f'{g}: OK')
     else:
         g = LISTA[0] if LISTA else 'ykp'
-        if QUE != 'pedidos': A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
+        if QUE not in ('pedidos', 'tiros'): A.click('nav [data-v=lista]'); pide(A, g); arranque(A, B)
         if QUE == 'vuelve':
             A.click('#ok'); B.click('#ok')
             for p in (A, B): p.wait_for_selector('.jugando', timeout=9000)
@@ -128,6 +128,13 @@ with sync_playwright() as pw:
             robots(); A.wait_for_timeout(5500); robots(False); A.click('#salir'); B.wait_for_function("document.body.textContent.includes('arrugó')", timeout=8000); juntos(A, B); foto(B, 'salir'); assert sum(cuenta()) == 0
             A.click('nav [data-v=lista]'); pide(A, 'torres'); arranque(A, B); B.click('#salir'); A.wait_for_function("document.body.textContent.includes('quiere otro juego')", timeout=8000); juntos(A, B)
             B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-r]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
+        elif QUE == 'tiros':   # tirarse cosas desde la portada
+            for k, (p, q, n) in enumerate(((A, B, 'Ana'), (B, A, 'Leo'), (A, B, 'Ana'), (B, A, 'Leo'))):
+                p.click(f'.arsenal [data-t="{k}"]'); q.wait_for_function("n=>document.querySelector('#pista').textContent.includes(n)&&/te tiró/.test(document.querySelector('#pista').textContent)", arg=n, timeout=4000); q.wait_for_function("document.querySelectorAll('#efectos .suelto').length>0", timeout=2000)
+                if k < 2: q.wait_for_timeout(260 if os.environ.get('PICON_MOV') else 60); foto(q, f'tiro-llega{k}'); foto(p, f'tiro-sale{k}')
+                p.wait_for_timeout(600)
+            for _ in range(8): A.click('.arsenal [data-t="1"]'); A.wait_for_timeout(120)
+            A.wait_for_timeout(1800); print('se tiran las cuatro cosas de ida y vuelta: OK'); B.click('nav [data-v=marcador]'); A.click('.arsenal [data-t="0"]'); B.wait_for_function("document.querySelectorAll('#efectos .suelto').length>0", timeout=3000); print('también le cae si está en el marcador: OK'); foto(A, 'tiro-sala')
         elif QUE == 'pedidos':   # misma máscara, los dos piden a la vez, revancha y cambio de juego
             assert len({p.evaluate('S.yo.m') for p in (A, B)}) == 2; print('no quedan con el mismo personaje: OK')
             for p, x in ((A, 'ykp'), (B, 'penal')): p.click('nav [data-v=lista]'); p.click(f"[data-cat=\"0\"]"); p.click(f'[data-g={x}]')

@@ -9,6 +9,7 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 2. **Pique.** Todo lo que juegan de corrido es un pique. Al empezar se pone **un solo castigo**; cada juego ganado es un punto. Se termina cuando los dos aceptan («Uno más» lo alarga) o solo, si pasan 6 horas sin jugar. Queda **una sola deuda**, la del que perdió. Empatados no se puede terminar: el siguiente define.
 3. **Juego.** Cualquiera elige entre los 21 (tres pestañas: Malicia, Reflejos y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 21 días sin repetir.
 4. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
+   En la sala, antes de elegir juego, también pueden tirarse cosas todo lo que quieran: le caen al personaje del otro y cada sexto golpe es K.O.
 5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
 
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
