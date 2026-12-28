@@ -7,7 +7,7 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 1. **Sala.** Uno la crea y manda el link; el otro lo abre y ya están adentro. La sala queda guardada en los dos celulares: la próxima vez basta con abrir Picón los dos, sin link. Solo entran dos.
 2. **Pique.** Todo lo que juegan de corrido es un pique. Al empezar se pone **un solo castigo**; cada juego ganado es un punto. Se termina cuando los dos aceptan («Uno más» lo alarga) o solo, si pasan 6 horas sin jugar. Queda **una sola deuda**, la del que perdió. Empatados no se puede terminar: el siguiente define.
-3. **Juego.** Cualquiera elige entre los 22 (tres pestañas: Malicia, Reflejos y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 22 días sin repetir.
+3. **Juego.** Cualquiera elige entre los 21 (tres pestañas: Malicia, Reflejos y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 21 días sin repetir.
 4. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
 5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
 
@@ -18,7 +18,7 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 - El mismo usuario no puede estar abierto en dos sitios: se queda el último.
 
 - En 15 juegos cada uno juega lo suyo y el resultado sale para los dos. En los de trampa, los dos arman la suya a la vez y después las cambian.
-- 7 son frente a frente, jugada por jugada: ¡Al toque!, Penales, Yan ken po, Dudo, Cuatro en raya, Jala la soga y ¡Stop!
+- 6 son frente a frente, jugada por jugada: ¡Al toque!, Penales, Yan ken po, Cuatro en raya, Jala la soga y ¡Stop!
 - Si a uno se le cierra la página, al volver sigue solo donde estaba y no repite lo ya jugado. Los frente a frente empiezan de nuevo, y el resultado ampaya al que se salió.
 - Los resultados, la cuenta y las deudas pagadas se igualan solos cuando los dos están conectados. Lo que llega del otro celular se comprueba antes de guardarlo.
 - Las jugadas pasan por **Supabase Realtime** (cuenta aparte, plan gratis). No hay tablas ni se guarda nada allá. La clave que se ve en `js/sala.js` es la pública. **Si el proyecto queda en pausa por falta de uso, nadie puede jugar** hasta reactivarlo en Supabase.

@@ -38,12 +38,14 @@ if (S.v === 2) {
   if (S.yo) Object.entries(junta).forEach(([u, j]) => { const id = 'v' + [S.yo.u, u].sort().map(x => x.replace(/[^a-z0-9]/g, 'x').padEnd(4, 'x').slice(0, 4)).join('').slice(0, 7); S.piques[id] = { id, u, c: j.c[j.pts[0] > j.pts[1] ? 0 : 1], pts: j.pts, ts: j.ts, fin: true, pag: false }; });
   if (S.yo) guarda();
 }
+// Si alguien quedó a medias en un juego que ya no existe, esa partida se suelta. El pique sigue igual.
+if (JUEGO[S.sala?.P?.g]?.retirado && S.duelos[S.sala.P.id]?.est !== 'hecho') { S.sala.P = null; guarda(); }
 
 const hoy = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-// Un juego por día: 22 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
+// Un juego por día: 21 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
 const CICLO = ['ojo', 'penal', 'reloj', 'mentira', 'ya', 'ykp', 'copia', 'naval', 'globo', 'minas', 'tinta', 'torres', 'memo', 'palabra',
-  'combi', 'dudo', 'tacho', 'cuatro', 'cucas', 'stop', 'hilo', 'soga'];
+  'combi', 'tacho', 'cuatro', 'cucas', 'stop', 'hilo', 'soga'];
 const diaN = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 27)) / 864e5);
 const juegoDe = (d = new Date()) => JUEGO[CICLO[((diaN(d) % CICLO.length) + CICLO.length) % CICLO.length]];
 const necesita = P => JUEGO[P.g].tipo === 'duelo' ? 2 : 3;
@@ -81,7 +83,7 @@ function ver(html, { nav = '', clase = '' } = {}) {
   $('#deudas').textContent = deudas().length || ''; $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin ? 'Salir' : 'Volver'; $('#yo').hidden = !nav || !S.yo; pintaYo(); if (clase === 'jugando') { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; }
   return m;
 }
-const pintaYo = () => { if (S.yo) $('#yo').innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`; };
+const pintaYo = () => { ponMundo(S.yo?.m); if (S.yo) $('#yo').innerHTML = `${mascara(S.yo.m)}<span>${esc(S.yo.n)}</span>`; };
 // Tu propia cara, con el botoncito para cambiarla.
 const CAMBIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5M20 13a8 8 0 0 1-14 5l-2-2M4 21v-5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tuCara(d) { d.classList.add('mia'); d.insertAdjacentHTML('beforeend', `<button class="tirale" aria-label="Cambiar de personaje">${CAMBIO}</button>`); d.onclick = hojaCaras; }
@@ -183,7 +185,7 @@ function marcador(quieta) {
 function selector(titulo, sel, suya = -1) {
   const html = `<div class="vitrina"><div class="foto"></div><div><h1>${titulo}</h1><p aria-live="polite"></p></div></div><div class="mascaras" role="group" aria-label="Personajes">${MASCARAS.map((x, i) => `<button data-m="${i}" aria-label="${x.n}${i === suya ? ', ya lo tiene ' + esc(elRival()?.n) : ''}" ${i === suya ? 'disabled' : ''}>${mascara(i)}</button>`).join('')}</div>`;
   const une = (c, alCambiar = () => {}) => {
-    const pinta = (nuevo) => { $$('.mascaras button', c).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); $('.vitrina .foto', c).innerHTML = mascara(sel, nuevo ? 'gana' : 'normal'); $('.vitrina p', c).textContent = MASCARAS[sel].n; if (nuevo) { anima($('.foto svg', c), [{ scale: '.3 1.5', rotate: '-25deg' }, { scale: '1.35 .7', rotate: '10deg' }, { scale: 1, rotate: '0deg' }], { duration: 380 }); vibra(20); } alCambiar(sel); };
+    const pinta = (nuevo) => { $$('.mascaras button', c).forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === sel)); $('.vitrina .foto', c).innerHTML = mascara(sel, nuevo ? 'gana' : 'normal'); $('.vitrina p', c).textContent = MASCARAS[sel].n; if (nuevo) { anima($('.foto svg', c), [{ scale: '.3 1.5', rotate: '-25deg' }, { scale: '1.35 .7', rotate: '10deg' }, { scale: 1, rotate: '0deg' }], { duration: 380 }); vibra(20); } ponMundo(sel, c.id === 'hoja' ? c.firstElementChild : undefined); alCambiar(sel); };
     pinta(); $$('.mascaras button', c).forEach(b => b.onclick = () => { if (sel === +b.dataset.m) return; sel = +b.dataset.m; pinta(true); });
   };
   return { html, une, get sel() { return sel; } };

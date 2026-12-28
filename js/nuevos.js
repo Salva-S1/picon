@@ -124,9 +124,6 @@ JUEGOS.push(
     vale: d => enteros(d, 2, 0, 1800) && d[0] > 20,
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0], b[0]], menos: true, ver: v => (v / 10).toFixed(1) + ' s', uni: 'Tiempo', desempate: [a[1], b[1]], detalle: fila(a[1], 'fallas', b[1]) }; },
   },
-  { id: 'dudo', nom: 'Dudo', tipo: 'vivo', nuevo: true, lema: 'Dados tapados y puro floro. El que duda mal, pierde un dado.',
-    reglas: ['Cada uno tiene 5 dados tapados: solo ves los tuyos.', 'Por turnos dicen cuántos hay entre los dos, cada vez más alto. El 1 vale por cualquiera.', '¿No le crees? ¡Dudo! El que se equivoca pierde un dado. Con 3 menos, perdiste.'],
-    icono: '<rect x="5" y="22" width="34" height="34" rx="7" transform="rotate(-9 22 39)"/><g fill="var(--papel)"><circle cx="15" cy="33" r="3.500"/><circle cx="29" cy="46" r="3.500"/><circle cx="22" cy="39" r="3.500"/></g><rect x="33" y="8" width="26" height="26" rx="6" fill="var(--rojo)" transform="rotate(12 46 21)"/><circle cx="46" cy="21" r="4" fill="var(--papel)"/>' },
   { id: 'cuatro', nom: 'Cuatro en raya', tipo: 'vivo', nuevo: true, lema: 'El de toda la vida. Junta cuatro antes que el otro.',
     reglas: ['Por turnos, cada uno suelta una ficha.', 'Gana el que junta cuatro: echadas, paradas o en diagonal.', 'Tienen 20 segundos por jugada. Si se acaba, cae a la suerte.'],
     icono: '<rect x="4" y="8" width="56" height="48" rx="7"/><g fill="var(--papel)"><circle cx="16" cy="20" r="5"/><circle cx="32" cy="20" r="5"/><circle cx="48" cy="20" r="5"/><circle cx="16" cy="44" r="5"/></g><g fill="var(--rojo)"><circle cx="16" cy="32" r="5"/><circle cx="32" cy="32" r="5"/><circle cx="48" cy="32" r="5"/><circle cx="32" cy="44" r="5"/><circle cx="48" cy="44" r="5"/></g>' },
@@ -138,51 +135,20 @@ JUEGOS.push(
     icono: '<path d="M21 4h22l17 17v22L43 60H21L4 43V21z" fill="var(--rojo)"/><path d="M22 36V20q0-3 3-3t3 3v-4q0-3 3-3t3 3v4q0-3 3-3t3 3v17q0 13-10 13-6 0-9-6l-6-9q3-4 7 1z" fill="var(--papel)"/>' },
 );
 JUEGOS.forEach(j => { JUEGO[j.id] = j; });
+// Juegos que ya no están: solo se guarda el nombre, para que los marcadores viejos se sigan viendo.
+JUEGO.dudo = { id: 'dudo', nom: 'Dudo', tipo: 'vivo', retirado: true };
 const CATEGORIAS = [
-  ['Malicia', ['minas', 'mentira', 'dudo', 'torres', 'penal', 'ykp', 'naval', 'palabra']],
+  ['Malicia', ['minas', 'mentira', 'torres', 'penal', 'ykp', 'naval', 'palabra']],
   ['Reflejos', ['ya', 'cucas', 'combi', 'soga', 'tinta', 'globo', 'tacho', 'reloj']],
   ['Coco', ['stop', 'cuatro', 'hilo', 'memo', 'ojo', 'copia']],
 ];
 Object.assign(EMPIEZA, { hilo: '0/25', stop: '0/5' });
-Object.assign(UNI, { dudo: 'Dados que le quitó al otro', cuatro: 'Partida ganada', soga: 'Rondas ganadas', stop: 'Puntos' });
+Object.assign(UNI, { cuatro: 'Partida ganada', soga: 'Rondas ganadas', stop: 'Puntos' });
 
-const PEPAS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const dado = (n, cl = '') => `<svg class="dado ${cl}" viewBox="0 0 60 60" aria-label="${n || 'tapado'}"><rect x="2" y="2" width="56" height="56" rx="12"/>${n ? PEPAS[n].map(k => `<circle cx="${14 + k % 3 * 16}" cy="${14 + Math.floor(k / 3) * 16}" r="5.500"/>`).join('') : '<text x="30" y="43" text-anchor="middle">?</text>'}</svg>`;
 const sinTilde = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 const TEMAS = ['Nombre', 'Animal', 'País o ciudad', 'Comida', 'Marca', 'Cosa de la casa', 'Peli o serie', 'Famoso', 'Fruta o verdura', 'Trabajo', 'Ropa', 'Cantante o grupo'];
 
 Object.assign(VIVOS, {
-  async dudo(x) {
-    const { el, rol } = x, dados = [5, 5], det = []; let empieza = x.r.entre(0, 1);
-    for (let i = 0; i < 5 && Math.min(...dados) > 2; i++) {
-      const mios = Array.from({ length: dados[rol] }, () => 1 + Math.floor(Math.random() * 6)).sort(), total = dados[0] + dados[1]; let dicho = null, quien = empieza, n = 0; x.van(dados);
-      const mayor = (a, b) => !b || a.c > b.c || a.c === b.c && a.f > b.f, minimo = d => !d ? { c: 1, f: 2 } : d.f < 6 ? { c: d.c, f: d.f + 1 } : { c: d.c + 1, f: 2 }, tope = d => d && d.c === total && d.f === 6;
-      el.innerHTML = `<div class="mesa"><div>${mascara(x.otro.m, 'normal', 'media')}</div><div class="dados" id="suyos">${Array.from({ length: dados[1 - rol] }, () => dado(0, 'tapado')).join('')}</div></div><div class="dicho" id="di"></div><div class="barra"><i id="ba"></i></div><h2 id="tit"></h2><div class="dados" id="mios">${mios.map(d => dado(d, d === 1 ? 'as' : '')).join('')}</div><div id="con"></div>`;
-      const pintaDicho = () => { $('#di', el).innerHTML = dicho ? `<span>${quien === rol ? esc(x.otro.n) + ' dice' : 'Dices'}: hay</span><b>${dicho.c}</b>${dado(dicho.f)}` : '<span>Nadie dice nada todavía</span>'; if (dicho) anima($('#di', el), [{ scale: .7 }, { scale: 1.08 }, { scale: 1 }], { duration: 300 }); };
-      for (;;) {
-        pintaDicho(); $('#tit', el).textContent = quien === rol ? 'Te toca' : `Le toca a ${x.otro.n}`; let j;
-        if (quien === rol) {
-          j = await new Promise(ok => {
-            const base = minimo(dicho); let y = tope(dicho) ? null : { ...base }; const para = conReloj(el, 30000, () => ok(y ? base : { d: 1 }));
-            const pinta = () => { $('#con', el).innerHTML = `${y ? `<div class="subir"><button id="menos" aria-label="Menos" ${y.c < 2 || !mayor({ c: y.c - 1, f: 6 }, dicho) ? 'disabled' : ''}>−</button><b>${y.c}</b><button id="mas" aria-label="Más" ${y.c >= total ? 'disabled' : ''}>+</button><div class="caras">${[2, 3, 4, 5, 6].map(f => `<button data-f="${f}" aria-pressed="${f === y.f}" ${mayor({ c: y.c, f }, dicho) ? '' : 'disabled'}>${dado(f)}</button>`).join('')}</div></div>` : ''}<div class="dos"><button class="grande claro" id="dudo" ${dicho ? '' : 'disabled'}>¡Dudo!</button>${y ? `<button class="grande" id="digo">Hay ${y.c} ${dado(y.f)}</button>` : ''}</div>`;
-              const ajusta = () => { if (!mayor(y, dicho)) y.f = [2, 3, 4, 5, 6].find(f => mayor({ c: y.c, f }, dicho)); pinta(); };
-              if (y) { $('#menos', el).onclick = () => { y.c--; ajusta(); }; $('#mas', el).onclick = () => { y.c++; ajusta(); }; $$('[data-f]', el).forEach(b => b.onclick = () => { y.f = +b.dataset.f; pinta(); }); $('#digo', el).onclick = () => { para(); ok(y); }; }
-              $('#dudo', el).onclick = () => { para(); ok({ d: 1 }); }; }; pinta();
-          });
-          x.sigo(); $('#con', el).innerHTML = ''; x.manda(`j${i}_${n}`, j);
-        } else { const para = conReloj(el, 30000, () => {}); $('#con', el).innerHTML = `<p class="nota">El 1 vale por cualquiera. Hay ${total} dados en total.</p>`; j = await x.recibe(`j${i}_${n}`); x.sigo(); para(); if (!j || (j.d ? !dicho : !(Number.isInteger(j.c) && Number.isInteger(j.f) && j.c >= 1 && j.c <= total && j.f >= 2 && j.f <= 6 && mayor(j, dicho)))) throw Error('jugada'); }
-        if (j.d) break; dicho = { c: j.c, f: j.f }; quien = 1 - quien; n++;
-      }
-      // «quien» dudó; el otro había dicho. Se destapan los dados.
-      const suyos = await x.cambia('v' + i, mios); x.sigo(); if (!enteros(suyos, dados[1 - rol], 1, 6)) throw Error('jugada'); golpe($('#di', el), '¡DUDO!', { tam: 270, color: '#FF7A6E', ms: 1000, fuerza: 1.2 }); destello(); vibra([120, 40, 120]); await espera(900); x.sigo();
-      const bien = d => d === dicho.f || d === 1, hay = [...mios, ...suyos].filter(bien).length, pierde = hay >= dicho.c ? quien : 1 - quien;
-      $('#suyos', el).innerHTML = suyos.map(d => dado(d, bien(d) ? 'bien' : '')).join(''); $('#mios', el).innerHTML = mios.map(d => dado(d, bien(d) ? 'bien' : '')).join(''); $$('.dado.bien', el).forEach((d, k) => setTimeout(() => salta(d), 180 * k));
-      dados[pierde]--; x.van(dados, pierde === rol ? 'mal' : 'bien'); $('#tit', el).textContent = `${hay === 1 ? 'Había 1' : `Había ${hay}`}. ${pierde === rol ? 'Pierdes un dado' : `${x.otro.n} pierde un dado`}`; $('#con', el).innerHTML = `<p class="nota">${pierde === quien ? 'Era cierto: el que dudó, pierde.' : 'Era puro floro: bien dudado.'}</p>`;
-      { const c = $('.mesa .mascara', el), ds = $$(pierde === rol ? '#mios .dado' : '#suyos .dado', el), d = ds[ds.length - 1]; if (pierde !== rol) { confeti(coloresDe(x.yo.m), 40, centro($('#di', el))); dolor(c, x.otro.m, 1400); aplasta(c, 560); } else sacude($('#mios', el), 15); impacto(.8); if (d && !QUIETO.matches) setTimeout(() => { if (!d.isConnected) return; const [x, y] = centro(d), z = suelto(d.outerHTML, x, y, d.getBoundingClientRect().width), g = pierde === rol ? -1 : 1; d.style.visibility = 'hidden'; acabaCon(z, z.animate([{ translate: '0 0', scale: '1 1' }, { scale: '1.7 .5', offset: .1 }, { translate: `${g * 60}px -120px`, rotate: '300deg', offset: .4 }, { translate: `${g * 110}px 620px`, rotate: '900deg' }], { duration: 900, easing: 'linear' })); }, 700); }
-      det.push([0, 1].map(q => q === quien ? 'Dudó' : `Dijo ${dicho.c}`)); det[i] = [det[i][0], `había ${hay}`, det[i][1], 1 - pierde]; empieza = pierde; await espera(3300); x.sigo();
-    }
-    const pts = [5 - dados[1], 5 - dados[0]]; return { pts, uni: UNI.dudo, gana: quienGana(pts), det };
-  },
   async cuatro(x) {
     const { el, rol } = x, T = Array.from({ length: 7 }, () => []), empieza = x.r.entre(0, 1), q0 = q => q === rol ? x.yo : x.otro; let gana = -1, n = 0; $('#vs').hidden = true;
     el.innerHTML = `<div class="turnos4">${[0, 1].map(q => `<div data-q="${q}">${mascara(q0(q).m)}<span>${q === rol ? 'Tú' : esc(q0(q).n)}</span><i class="ficha f${q}"></i></div>`).join('')}</div><h2 id="tit"></h2><div class="barra"><i id="ba"></i></div><div class="raya4">${Array.from({ length: 7 }, (_, c) => `<button data-c="${c}" aria-label="Columna ${c + 1}">${'<i></i>'.repeat(6)}</button>`).join('')}</div>`;

@@ -361,14 +361,8 @@ const mascara = (i, gesto, clase = '') => `<svg class="mascara ${clase}" data-m=
 function ring(m1, m2, g1 = 'normal', g2 = 'normal') {
   const p = (d, color) => `<path d="${d}" fill="${color}" ${LINEA}/>`, quien = i => MASCARAS[i] || MASCARAS[0];
   const lado = (i, g, x, otro) => { const m = quien(i); return `<g class="pelea${otro ? ' otro' : ''}"><g transform="translate(${x} 276)${otro ? ' scale(-1 1)' : ''}"><g class="cuerpo">${m.cuerpo(0, p)}</g><g class="cara" data-m="${i}" transform="translate(-78 -118) scale(1.300)">${cara(i, g)}</g>${m.delante ? m.delante(0, p) : ''}</g></g>`; };
-  const rayos = Array.from({ length: 30 }, (_, k) => { const a = k * 12 * Math.PI / 180, b = (k + 1) * 12 * Math.PI / 180, q = v => `${(Math.cos(v) * 520).toFixed(0)} ${(Math.sin(v) * 520).toFixed(0)}`; return `<path class="ry${k % 5}" d="M0 0L${q(a)}L${q(b)}z"/>`; }).join('');
-  const banderin = (x0, y0, x1, y1, cae, n) => { const en = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + cae * 4 * t * (1 - t)]; return `<path d="M${x0} ${y0}Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + cae * 2} ${x1} ${y1}" fill="none" stroke="${TRAZO}" stroke-width="2.500"/>` + Array.from({ length: n }, (_, k) => { const [x, y] = en((k + .5) / n); return `<path class="banderin bn${k % 5}" style="--d:${(k % 4) * -.3}s" d="M${x - 10} ${y - 1}h20l-3 21-7-6-7 6z"/>`; }).join(''); };
-  const parlante = (x, y) => `<g transform="translate(${x} ${y})"><rect width="66" height="76" rx="6" class="cajon"/><circle cx="33" cy="46" r="22" class="cono"/><circle cx="33" cy="46" r="13" class="cono medio"/><circle cx="33" cy="46" r="5" class="cono centro"/><circle cx="33" cy="13" r="7" class="cono chico"/></g>`;
   return `<svg class="ring" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${quien(m1).n} contra ${quien(m2).n}, cara a cara en un afiche chicha">
-    <g transform="translate(200 290)"><g class="rayos">${rayos}</g></g>
-    ${banderin(-10, 158, 200, 128, 12, 9)}${banderin(200, 128, 410, 158, 12, 9)}
-    ${parlante(-14, 214)}${parlante(-14, 292)}${parlante(348, 214)}${parlante(348, 292)}
-    <g class="publico" fill="var(--grada)">${Array.from({ length: 15 }, (_, k) => `<circle cx="${k * 29 - 4}" cy="${322 + (k * 37 % 13)}" r="17" style="--d:${(k * 7 % 5) * -.23}s"/>`).join('')}<path d="M0 332h400v70H0z"/></g>
+    ${choqueDeMundos(m1, m2)}
     ${lado(m1, g1, 101, false)}${lado(m2, g2, 299, true)}
     <g transform="translate(54 126) scale(.73)"><g class="versus-estrella"><path d="M200 208l13 24 27-8-8 27 24 13-24 13 8 27-27-8-13 24-13-24-27 8 8-27-24-13 24-13-8-27 27 8z" fill="#FF3FA4" stroke="#FF3FA4" stroke-width="16" stroke-linejoin="round"/><path d="M200 208l13 24 27-8-8 27 24 13-24 13 8 27-27-8-13 24-13-24-27 8 8-27-24-13 24-13-8-27 27 8z" fill="#1A1210" stroke="#19E3C8" stroke-width="7" stroke-linejoin="round"/>
     <text x="200" y="277" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="35" fill="#FFE83D" stroke="#E5133A" stroke-width="5" paint-order="stroke">VS</text></g></g></svg>`;

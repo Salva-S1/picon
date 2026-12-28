@@ -6,7 +6,7 @@ const UNI = { ya: 'Rondas ganadas', penal: 'Goles', ykp: 'Puntos' }; // qué se 
 const EMPIEZA = { palabra: '6 vidas', naval: '0/7', torres: '0/20', reloj: '0.00 s', copia: '…' }; // con qué arranca el marcador en vivo
 const esJuego = g => typeof g === 'string' && Object.hasOwn(JUEGO, g);
 const idVale = t => typeof t === 'string' && /^[a-z0-9]{8}$/.test(t);
-const parVale = q => esJuego(q?.g) && idVale(q.id) && idVale(q.q) && typeof q.s === 'string' && typeof q.c === 'string';
+const parVale = q => esJuego(q?.g) && !JUEGO[q.g].retirado && idVale(q.id) && idVale(q.q) && typeof q.s === 'string' && typeof q.c === 'string';
 const mascaraVale = m => Number.isInteger(m) && !!MASCARAS[m];
 const orden = (rol, mio, suyo) => rol ? [suyo, mio] : [mio, suyo];
 let borraPista; const pista = (t, ms = 0) => { const r = $('#pista'); clearTimeout(borraPista); r.textContent = t || ''; r.hidden = !t; if (t) anima(r, [{ translate: '0 -40px' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 320 }); if (ms) borraPista = setTimeout(() => pista(''), ms); };
