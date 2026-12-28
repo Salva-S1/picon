@@ -101,3 +101,5 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.deudas li{display:fl
 .mascaras,#hoja .mascaras{grid-template-columns:repeat(5,1fr);gap:6px}.mascaras button{padding:4px 2px 2px;border-width:3px;min-width:0;display:grid;place-items:center}.mascaras .mascara,#hoja .mascaras .mascara{margin:0;height:clamp(44px,8.6dvh,72px);max-width:100%}
 .mascaras .per,.mascaras .per *{animation:none!important}#hoja .grande{min-height:52px}#hoja .juntos .enlace{min-height:40px}
 .hoy .dos{grid-auto-flow:row;grid-template-columns:auto auto!important;justify-content:space-between}.hoy .dos .grande{grid-column:1/-1}.hoy .dos .ancho{grid-column:auto;justify-self:end}
+/* Penales con muerte súbita y otras listas largas: filas más chicas y, si aún así no entran, la lista se desliza sola. */
+.fin .detalle:has(.fila:nth-child(7)){font-size:13.5px;line-height:1.25;max-height:max(120px,calc(100dvh - 490px));overflow-y:auto}.fin .detalle:has(.fila:nth-child(7)) .fila{padding:2px 0}
