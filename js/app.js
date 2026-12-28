@@ -80,7 +80,7 @@ let turno = 0; // cambia con cada pantalla: así un juego abandonado no puede vo
 function ver(html, { nav = '', clase = '' } = {}) {
   turno++; vista = nav; alAvanzar = null; $('#vs').hidden = true; $('#vs').className = '';
   const m = $('main'); m.className = clase; m.innerHTML = html; m.scrollTop = 0;
-  $('nav').hidden = !nav || !S.yo; $('nav [data-v=lista]').disabled = !puedeElegir(); $('nav [data-v=sala]').textContent = S.gr ? 'Grupo' : 'Duelo';
+  $('nav').hidden = !nav || !S.yo; $('nav [data-v=preguntas]').hidden = !S.conPreg; $('nav [data-v=lista]').disabled = !puedeElegir(); $('nav [data-v=sala]').textContent = S.gr ? 'Grupo' : 'Duelo';
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === nav ? 'page' : 'false'));
   $('#deudas').textContent = deudas().filter(q => q.u === S.sala?.con).length || ''; vigila(); pintaEsperan(); $('#salir').hidden = !!nav; $('#salir').textContent = sala?.P && !sala.fin || grupo?.corre ? 'Salir' : 'Volver'; $('#yo').hidden = !nav || !S.yo; pintaYo(); if (clase === 'jugando') { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; }
   return m;
@@ -262,6 +262,7 @@ function aviso(a, b) { const m = ver(`<div class="reglas">${mascara(2, 'pierde',
 // --- Entrar -----------------------------------------------------------------------
 function arranca() {
   const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search);
+  if (/^p[a-z0-9]{15}$/.test(h)) return void abrePreg(h);
   if (grupoVale(h)) { if (grupo?.cod === h && grupo.corre) return; return S.yo ? entraGrupo(h) : invitado(h); }
   const L = h.match(/^([a-z0-9]{10})(?:\.([\w-]{8,600}))?(\.0)?$/);
   if (L) {

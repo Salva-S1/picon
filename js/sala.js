@@ -65,7 +65,7 @@ class Sala {
     if (p.t === 'hola') {
       if (this.otro && this.otro.u !== p.de && conectado() && p.de !== this.antes?.[0]) return this.envia({ t: 'llena', para: p.de });
       if (!/^[\w:-]{4,24}$/.test(p.de) || typeof p.n !== 'string' || !mascaraVale(p.m)) return;
-      if (this.otro && this.otro.u !== p.de) { this.sigue = null; this.corrida = null; this.P = null; S.sala.P = null; } // entró otra persona
+      if (this.otro && this.otro.u !== p.de) { this.otroPreg = false; this.sigue = null; this.corrida = null; this.P = null; S.sala.P = null; } // entró otra persona
       if (p.ses !== this.otroSes) { if (this.otroSes) this.limpia(); this.otroSes = p.ses; }
       const era = this.otro?.u === p.de ? { ...this.otro } : null; this.otro = Object.assign(era ? this.otro : {}, { u: p.de, n: p.n.slice(0, 14) || 'Rival', m: p.m }); this.rol = S.yo.u < p.de ? 0 : 1;
       this.sinRepetir(); const con = S.riv[S.sala.con]; if (con && S.sala.con !== p.de && con.g + con.p + con.e) this.antes = [S.sala.con, con.n, con.m]; // en esta sala jugaba otro usuario: ¿será la misma persona?
@@ -120,7 +120,7 @@ function vigila() {
 // --- Ponerse de acuerdo ------------------------------------------------------------
 function conectaSala() {
   if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new Sala(S.sala.cod);
-  s.oye.est = recibeEstado; s.oye.preg = x => recibePreg(s, x); oyeCierre(s);
+  s.oye.est = recibeEstado; s.oye.preg = x => recibePreg(s, x); s.oye.conpreg = () => { s.otroPreg = true; }; oyeCierre(s);
   s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} es ${MASCARAS[o.m].n}`, 2600); };
   s.oye.jue = q => { if (!parVale(q) || !Number.isInteger(q.n)) return; const n = S.sala.n || 0; if (q.n < n || q.n === n && s.rol === 0) return; const igual = s.P && !s.fin && s.P.g === q.g; S.sala.n = q.n;
     if (s.fin && $('.fin')) return s.invita(q); if (!igual) { vibra(120); pista(`${s.otro.n} eligió ${JUEGO[q.g].nom}`, 2600); } empieza(q, igual && s.dije); };
@@ -128,7 +128,7 @@ function conectaSala() {
   // Cada vez que los dos quedan conectados comparan: en qué juego estaban y quién ya lo terminó.
   s.alListo = async () => {
     try {
-      mandaEstado(); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
+      mandaEstado(); if (S.conPreg) s.manda('conpreg', 1); const q = await s.cambia('par', { n: S.sala.n || 0, P: S.sala.P && { id: S.sala.P.id, g: S.sala.P.g, s: S.sala.P.s, c: S.sala.P.c, q: S.sala.P.q } }), n = S.sala.n || 0, suyo = parVale(q?.P) ? q.P : null;
       if (Number.isInteger(q?.n) && (q.n > n || q.n === n && s.rol === 1)) { S.sala.n = q.n; if (suyo?.id !== S.sala.P?.id) { if (s.P && !s.fin) suelta(); S.sala.P = suyo ? nuevoP(suyo) : null; } }
       const P = S.sala.P, id = P?.id, hecha = () => !!id && (S.duelos[id]?.est === 'hecho' || s.llego?.id === id), h = await s.cambia('res', { id: id || '', h: hecha() });
       if (id && h?.id === id && !h.h && !hecha()) {

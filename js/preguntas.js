@@ -23,6 +23,10 @@ const TEMAS_PREG = [
   ]],
 ];
 const PICANTES = TEMAS_PREG.flatMap(([, l], t) => l.map(p => ({ p, t })));
+// La sección solo aparece en los celulares que abrieron una vez el link privado. Acá está solo su huella, no el link.
+const HUELLA_PREG = '37277d7dd2dbde7067c52552e8736e890de8550d1cdb473b12717bc70e570411';
+async function abrePreg(llave) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, '0')).join(''); if (h !== HUELLA_PREG) return vistaSala(); S.conPreg = true; guarda(); if (sala?.listo) sala.manda('conpreg', 1); S.yo ? preguntas() : conPerfil(preguntas); pista('Ya tienes las preguntas', 2600); }
+const juntosPreg = () => conectado() && !!sala.otroPreg; // el otro también las tiene
 let temaPreg = -1; // -1: de todo un poco
 const pregVale = x => Number.isInteger(x?.i) ? !!PICANTES[x.i] : typeof x?.p === 'string' && !!x.p.trim();
 const textoPreg = x => Number.isInteger(x.i) ? PICANTES[x.i].p : x.p.slice(0, 160);
@@ -30,14 +34,15 @@ function otraPreg() { // no repite hasta que se acaban
   const todas = PICANTES.map((_, i) => i).filter(i => temaPreg < 0 || PICANTES[i].t === temaPreg); S.pvistas = (S.pvistas || []).filter(i => PICANTES[i]); let libres = todas.filter(i => !S.pvistas.includes(i));
   if (!libres.length) { S.pvistas = S.pvistas.filter(i => !todas.includes(i) || i === S.preg?.i); libres = todas.filter(i => i !== S.preg?.i); } ponPreg({ i: azarDe(libres) });
 }
-function ponPreg(x) { S.preg = x; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda(); if (conectado()) sala.manda('preg', x); preguntas(true); }
+function ponPreg(x) { S.preg = x; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda(); if (juntosPreg()) sala.manda('preg', x); preguntas(true); }
 function recibePreg(s, x) { // el otro pasó de pregunta
-  if (!pregVale(x)) return; S.preg = Number.isInteger(x.i) ? { i: x.i } : { p: x.p.slice(0, 160), de: s.otro.n }; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda();
+  if (!S.conPreg || !pregVale(x)) return; S.preg = Number.isInteger(x.i) ? { i: x.i } : { p: x.p.slice(0, 160), de: s.otro.n }; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda();
   if (vista === 'preguntas') { preguntas(true); vibra(30); } else if (vista && Date.now() - (s.avisoP || 0) > 60000) { s.avisoP = Date.now(); pista(`${s.otro.n} está en Preguntas`, 3000); }
 }
 function preguntas(cambio) {
+  if (!S.conPreg) return vistaSala();
   if (!pregVale(S.preg)) return otraPreg(); const x = S.preg, t = Number.isInteger(x.i) ? TEMAS_PREG[PICANTES[x.i].t][0] : x.de ? `Te pregunta ${esc(x.de)}` : 'Tu pregunta';
-  const m = ver(`<h1 class="titulo">Preguntas para pelear</h1><div class="temas" role="group" aria-label="Temas">${[['De todo'], ...TEMAS_PREG].map(([n], i) => `<button data-t="${i - 1}" aria-pressed="${i - 1 === temaPreg}">${n}</button>`).join('')}</div><div class="tarjeta"><p>${t}</p><blockquote>${esc(textoPreg(x))}</blockquote></div><button class="grande" id="otra">Otra pregunta</button><div class="juntos"><span class="nota">${conectado() ? `${esc(sala.otro.n)} ve la misma.` : ''}</span><button class="enlace" id="mia">Escribir la mía</button></div>`, { nav: 'preguntas', clase: 'pagina' + (cambio === true ? ' quieta' : '') });
+  const m = ver(`<h1 class="titulo">Preguntas para pelear</h1><div class="temas" role="group" aria-label="Temas">${[['De todo'], ...TEMAS_PREG].map(([n], i) => `<button data-t="${i - 1}" aria-pressed="${i - 1 === temaPreg}">${n}</button>`).join('')}</div><div class="tarjeta"><p>${t}</p><blockquote>${esc(textoPreg(x))}</blockquote></div><button class="grande" id="otra">Otra pregunta</button><div class="juntos"><span class="nota">${juntosPreg() ? `${esc(sala.otro.n)} ve la misma.` : ''}</span><button class="enlace" id="mia">Escribir la mía</button></div>`, { nav: 'preguntas', clase: 'pagina' + (cambio === true ? ' quieta' : '') });
   const fila = $('.temas', m), act = $('.temas [aria-pressed=true]', m); fila.scrollLeft = act.offsetLeft - (fila.clientWidth - act.offsetWidth) / 2;
   if (cambio === true) anima($('.tarjeta', m), [{ translate: '40px 0', rotate: '3deg', opacity: 0 }, { translate: '0 0', rotate: '0deg', opacity: 1 }], { duration: 220 });
   $$('.temas button', m).forEach(b => b.onclick = () => { temaPreg = +b.dataset.t; otraPreg(); }); $('#otra', m).onclick = otraPreg;
