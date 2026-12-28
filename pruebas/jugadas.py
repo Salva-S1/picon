@@ -99,7 +99,7 @@ def jugar(p, g, fase, quien):
         foto(p, n + 'fin'); p.click('#ok')
 
 # Al tacho: busca el tiro que entra con el viento y el tacho de esa ronda.
-APUNTA = """k=>{const r=azar(sala.P.s+'tacho'),plan=Array.from({length:8},(_,i)=>({bx:r.entre(140,262),by:i%2?r.entre(170,270):322,v:i?r.entre(-4,4):0})),{bx,by,v}=plan[k],alto=by-48;
+APUNTA = """k=>{const r=azar((sala?.P||ultima(G().pq)).s+'tacho'),plan=Array.from({length:8},(_,i)=>({bx:r.entre(140,262),by:i%2?r.entre(170,270):322,v:i?r.entre(-4,4):0})),{bx,by,v}=plan[k],alto=by-48;
   for(let dy=40;dy<92;dy+=2)for(let dx=6;dx<80;dx+=1){if(Math.hypot(dx,dy)>93)continue;let x=50,y=268,vx=dx*6.2,vy=-dy*6.2;for(let t=0;t<900;t++){const h=.0042,y0=y;vx+=v*26*h;vy+=620*h;x+=vx*h;y+=vy*h;if(vy>0&&y0<alto&&y>=alto){if(Math.abs(x-bx)<5)return[dx,dy];break}}}return[40,60]}"""
 # Juegos con reloj: los dos robots los juegan al mismo tiempo, dentro de cada página.
 TINTA = """(torpe)=>{let k=0;const C={ROJO:'rgb(217, 43, 38)',AZUL:'rgb(21, 87, 208)',VERDE:'rgb(30, 122, 66)',MORADO:'rgb(122, 46, 142)'},K=Object.keys(C);const o=setInterval(()=>{const l=document.querySelector('#le');

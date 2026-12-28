@@ -108,7 +108,7 @@ const MASCARAS = [
     cuerpo: (x, p) => p('M-86 160q4-88 48-100l18-8h40l18 8q44 12 48 100z', '#19C9B8') + `<g fill="#fff"><circle cx="-50" cy="120" r="4"/><circle cx="-24" cy="132" r="4"/><circle cx="4" cy="118" r="4"/><circle cx="30" cy="134" r="4"/><circle cx="56" cy="120" r="4"/></g><g class="boa">${[-92, -70, -46, -22, 2, 26, 50, 74, 94].map((k, i) => `<circle cx="${k}" cy="${70 + Math.abs(k) * .18 + (i % 2) * 9}" r="19" fill="${i % 2 ? '#FF79C1' : '#FF3FA4'}" ${LINEA}/>`).join('')}</g>`,
   },
   { // Canoso, cejón y con chiva: levanta una ceja antes del remate
-    n: 'Ricardo Mendocita', a: '#8E97A6', b: '#E5322D', c: '#1A1210',
+    n: 'Ricardinho', a: '#8E97A6', b: '#E5322D', c: '#1A1210',
     dibuja(g) {
       return hombros('#F4F4F0', raya('M22 132l-3 14M34 128l-2 18M86 128l2 18M98 132l3 14', 2.5, '#5A5F68')) + orejas('#D99A6C')
         + pieza('M60 20c31 0 44 18 44 45 0 38-17 65-44 65S16 103 16 65c0-27 13-45 44-45z', '#EFB88C')
@@ -379,7 +379,7 @@ const MASCARAS = [
     cuerpo: (x, p) => p(HOMBROS, '#1F2F5C') + p('M-24 49L0 78l24-29 6 111h-60z', '#CFE8FF') + espejoC(p('M-24 49l-20 8 2 34 14 4-6 8 26 57H0L-22 90z', '#2E4486')) + `<circle cx="0" cy="100" r="3" fill="#7FA6CC"/><circle cx="0" cy="124" r="3" fill="#7FA6CC"/>`,
   },
   { // Gorra con luna, cachetes y trompita: el otro micrófono del programa
-    n: 'Jorge Lunático', a: '#19A99B', b: '#FFE36B', c: '#1A1210', tam: .97,
+    n: 'Jorginho', a: '#19A99B', b: '#FFE36B', c: '#1A1210', tam: .97,
     dibuja(g) {
       const quieto = ['normal', 'izq', 'cen', 'der'].includes(g), parpado = x => pieza(`M${x - 13} 77q13-16 26 0-13-5-26 0z`, '#C98B5C');
       return hombros('#FFFDF6', raya('M44 124q16 12 32 0', 3, '#C9C0C4')) + orejas('#C2824F')
@@ -445,7 +445,7 @@ const MASCARAS = [
     cuerpo: (x, p) => p(HOMBROS, '#9A5BE0') + espejoC(raya('M-90 128q14-50 58-66', 8, '#FFD23D') + raya('M-82 150q16-56 58-76', 6, '#FF6FB5') + raya('M-66 160q14-48 46-70', 7, '#19C9B8') + raya('M-40 58q14 28 40 40', 4)) + p('M-20 50h40L0 84z', '#FFFDF6') + punto(0, 96, 9, '#DDE2E8') + raya('M0 105v18', 4),
   },
   { // La pareja perfecta de Machinzote: moño con forma de queque, boa fucsia y cara de «¿y a mí qué?»
-    n: 'Queca Queque', a: '#B6E32E', b: '#FF2E93', c: '#E5322D', tam: .86,
+    n: 'Equeca', a: '#B6E32E', b: '#FF2E93', c: '#E5322D', tam: .86,
     dibuja(g) {
       const quieta = ['normal', 'izq', 'cen', 'der'].includes(g);
       return hombros('#B6E32E') + parte('queque', pieza('M42 24L36-4h48l-6 28q-18 7-36 0z', '#FFE83D') + '<path d="M46 25L42-3h7l2 29zM57 27L56-3h8l-1 30zM69 26l2-29h7l-4 28z" fill="#E5133A"/>' + raya('M42 24L36-4h48l-6 28q-18 7-36 0z', 3.5) + pieza('M32-2q-10-10 2-17-2-14 13-13 5-11 15-7 13-4 15 8 14 0 11 13 11 8 0 16-28 7-56 0z', '#4A2A26') + raya('M44-14q0-10 9-10M62-20q8-6 13 1M74-10q5-4 8 0', 3, '#9A6A58') + punto(62, -38, 7, '#E5133A') + raya('M62-44q2-7 8-8', 3, '#2F8A2A'))

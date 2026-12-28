@@ -16,7 +16,7 @@ let sala = null;
 const conectado = () => !!sala?.listo && Date.now() - sala.ultimo < 9000;
 function cierraSala() { sala?.envia({ t: 'chau' }); sala?.cierra(); sala = null; senal(''); }
 // La pestaña Sala cambia sola cuando el otro entra o se va.
-function refresca() { if (vista === 'salas' && salasVistas !== firmaSalas(salas())) vistaSalas(true); if (vista === 'sala' && sala && sala.pintado !== conectado()) vistaSala(sala.pintado !== undefined); $('nav [data-v=lista]').disabled = !conectado(); if (vista === 'marcador') $$('.conectado').forEach(e => { e.hidden = !conectado(); }); }
+function refresca() { if (vista === 'salas' && salasVistas !== firmaSalas(salas())) vistaSalas(true); if (vista === 'sala' && sala && sala.pintado !== conectado()) vistaSala(sala.pintado !== undefined); $('nav [data-v=lista]').disabled = !puedeElegir(); if (vista === 'marcador') $$('.conectado').forEach(e => { e.hidden = !conectado(); }); }
 
 class Sala {
   constructor(cod) {
@@ -102,16 +102,16 @@ class Sala {
 // El que está solo en una sala se anuncia cada 2 segundos; así se sabe quién te espera en otra.
 const visto = {}, avisado = {}; let vigia = null;
 const loEspera = cod => Date.now() - (visto[cod] || 0) < 7000 ? 1 : 0;
-function pintaEsperan() { $('#esperan').textContent = Object.keys(visto).filter(c => c !== S.sala?.cod && loEspera(c)).length || ''; }
+function pintaEsperan() { $('#esperan').textContent = Object.keys(visto).filter(c => c !== S.sala?.cod && c !== S.gr && loEspera(c)).length || ''; }
 function vigila() {
-  const cods = S.yo ? salas().map(x => x.cod).filter(c => c !== S.sala?.cod).slice(0, 12).sort() : [], firma = cods.join(); if ((vigia?.firma || '') === firma) return;
+  const cods = S.yo ? [...salas(), ...grupos()].map(x => x.cod).filter(c => c !== S.sala?.cod && c !== S.gr).slice(0, 12).sort() : [], firma = cods.join(); if ((vigia?.firma || '') === firma) return;
   const viejo = vigia; vigia = null; if (viejo) { clearInterval(viejo.pulso); viejo.ws.close(); } if (!cods.length) return;
   const v = vigia = { firma, ws: new WebSocket(`${VIVO.url}?apikey=${VIVO.clave}&vsn=1.0.0`) }, dice = o => v.ws.readyState === 1 && v.ws.send(JSON.stringify(o)), T = 'realtime:picon2-'; let n = 0;
   v.ws.onopen = () => cods.forEach((c, i) => dice({ topic: T + c, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } }, ref: 'v' + i, join_ref: 'v' + i }));
   v.pulso = setInterval(() => { if (++n % 7 === 0) dice({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'h' }); pintaEsperan(); refresca(); }, 3000);
   v.ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; } const p = m.payload?.payload, c = String(m.topic).slice(T.length); if (vigia !== v || m.event !== 'broadcast' || !p || p.de === S.yo?.u || !cods.includes(c)) return;
-    if (p.t === 'chau') visto[c] = 0; else if (p.t === 'hola' || p.t === 'sigo') { visto[c] = Date.now(); const r = S.riv[p.de]; if (vista && Date.now() - (avisado[c] || 0) > 180000) { avisado[c] = Date.now(); if (vista !== 'salas') pista(r ? `${r.n} te espera` : 'Te esperan en otra sala', 4500); } } else return;
+    if (p.t === 'chau') visto[c] = 0; else if (p.t === 'hola' || p.t === 'sigo') { visto[c] = Date.now(); const r = S.riv[p.de], gr = S.grupos[c]; if (vista && Date.now() - (avisado[c] || 0) > 180000) { avisado[c] = Date.now(); if (vista !== 'salas') pista(gr ? `${gr.gente[p.de]?.n || 'Alguien'} está en el grupo` : r ? `${r.n} te espera` : 'Te esperan en otra sala', 4500); } } else return;
     pintaEsperan(); refresca();
   };
   v.ws.onclose = () => { clearInterval(v.pulso); if (vigia === v) setTimeout(() => { if (vigia === v) { vigia = null; vigila(); } }, 4000); };
@@ -155,14 +155,14 @@ function otraCara(de, a) {
   $$(`main .per${de}, #vs .per${de}`).forEach(p => { if (p.closest('.mascaras')) return; const d = p.closest('[data-m]'); let g = [...p.classList].find(c => c.startsWith('g-')).slice(2); if (d?.eraCara != null) { clearTimeout(d.finDolor); g = d.eraCara.match(/ g-(\w+)/)?.[1] || 'normal'; d.eraCara = null; } p.outerHTML = cara(a, g); if (d) { d.dataset.m = a; anima(d, [{ scale: '.2 1.5', rotate: '-30deg' }, { scale: '1.4 .7', rotate: '12deg' }, { scale: 1, rotate: '0deg' }], { duration: 420 }); } });
 }
 function cambiaCara(m, n = S.yo.n) {
-  const de = S.yo.m; S.yo.m = m; S.yo.n = n; guarda(); if (sala?.listo) sala.manda('cara', [n, m]); otraCara(de, m); pintaYo();
+  const de = S.yo.m; S.yo.m = m; S.yo.n = n; guarda(); if (sala?.listo) sala.manda('cara', [n, m]); grupo?.sigo(); otraCara(de, m); pintaYo();
 }
 // La hoja de abajo con todos. No toca la pantalla del juego.
 function hojaCaras() {
   const h = $('#hoja'), q = selector('¿Quién quieres ser?', S.yo.m, sala?.otro?.m); h.innerHTML = `<div role="dialog" aria-label="Cambiar de personaje">${q.html}<button class="grande" id="hs">Listo</button><div class="juntos"><button class="enlace" id="hu">Mi usuario</button><button class="enlace" id="hc">Cerrar</button></div></div>`; h.hidden = false; q.une(h);
-  if (S.sala?.P && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
+  if ((S.sala?.P || grupo?.corre) && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
   h.onclick = e => { if (e.target === h) cierra(); }; $('#hc', h).onclick = cierra; $('#hu', h).onclick = () => { cierra(); miUsuario(); };
-  $('#hs', h).onclick = () => { const m = q.sel; if (m === sala?.otro?.m) return pista(`Ese ya lo tiene ${sala.otro.n}`, 2400); cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); };
+  $('#hs', h).onclick = () => { const m = q.sel; if (m === sala?.otro?.m) return pista(`Ese ya lo tiene ${sala.otro.n}`, 2400); const otro = grupo && grupo.presentes().map(quien).find(x => x.m === m); if (otro) return pista(`Ese ya lo tiene ${otro.n}`, 2400); cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); };
   $('[aria-pressed=true]', h).focus({ preventScroll: true });
 }
 

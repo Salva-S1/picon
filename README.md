@@ -14,6 +14,8 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Salas.** Una por cada persona. En la pestaña «Salas» se ve cómo van con cada una y quién está esperando ahora mismo (el «vigía» escucha las otras salas sin entrar). Al saltar de una a otra, el juego a medias se queda guardado. En cada sala solo entran dos.
 
+**Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Diez juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
+
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
 - «Tu usuario» da una **entrada personal**: un link solo para uno, que sirve para entrar como uno mismo en otro celular. La cuenta y las deudas se recuperan del celular del otro.
