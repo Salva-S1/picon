@@ -1,8 +1,8 @@
 // Los fondos. Cada personaje viene de un mundo: la página toma los colores del tuyo y en la portada chocan los dos.
 // Los colores de cada mundo (de día y de noche) están en mundos.css; acá se dibuja su escenario.
 const MUNDOS = {
-  puno: [0, 1, 14, 26], tele: [3, 4, 10, 11, 21, 22, 23, 28], calle: [6, 13, 17], pataclaun: [12, 27], barrio: [24, 25, 29],
-  cancha: [18], inca: [8, 15, 19], selva: [16], palacio: [2, 9], feria: [5, 7, 20],
+  puno: [0, 1, 14, 26], tele: [3, 4, 10, 11, 21, 22, 23, 28, 30], calle: [6, 13, 17], pataclaun: [12, 27], barrio: [24, 25, 29],
+  cancha: [18], inca: [8, 15, 19], selva: [16], palacio: [2, 9, 31], feria: [5, 7, 20],
 };
 const mundoDe = m => Object.keys(MUNDOS).find(k => MUNDOS[k].includes(m)) || 'feria';
 // Pinta la página (o solo un pedazo) con el mundo de ese personaje.
