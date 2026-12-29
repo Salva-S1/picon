@@ -1,28 +1,94 @@
 // Preguntas para pelear: una sección aparte, no un juego. Sin turnos ni puntos: sale una pregunta, la conversan y pasan a otra.
 // Si están los dos en la sala, ven la misma. También sirve sin sala, por ejemplo si están juntos o en una llamada.
 // Las ideas salieron de debates de Corea, Japón, Brasil, Francia, Estados Unidos y de acá; el texto es nuestro.
+// Cada tema: nombre, cómo va, cada cuántos días vuelve (0: sale una sola vez) y sus preguntas con un número propio, que no se cambia ni se reusa.
+// Del 0 al 119 fueron las primeras; las hicieron todas y solo quedan las que vale la pena volver a contestar. Las que se agreguen llevan números nuevos.
 const TEMAS_PREG = [
-  ['Ex', [
-  '¿Todavía sigues a algún ex en redes? ¿Por qué no lo has borrado?', '¿Cuándo fue la última vez que buscaste el perfil de un ex?', 'Si tu ex te escribe «¿cómo estás?», ¿contestas? ¿Me lo cuentas?', '¿Qué hacía mejor tu ex que yo?', '¿Guardas fotos, chats o regalos de alguien de antes?', '¿Le darías la mano a tu ex si te pide un favor grande?', '¿Hay alguien de tu pasado que me debería preocupar?', '¿Alguna vez me llamaste, o casi, con el nombre de otra persona?', '¿Qué versión de una historia me contaste recortada?', '¿Qué dijiste de mí la primera vez que me viste?',
-  ]], ['Celular', [
-  '¿A quién tienes silenciado o archivado para que no salga en tu pantalla?', '¿Qué chat no te gustaría que lea ahorita?', '¿Quién te reacciona a todas las historias y nunca me lo has comentado?', '¿A quién le darías like si supieras que no me voy a enterar?', '¿Por qué a veces estás en línea y a mí no me contestas?', '¿Cuántas veces has leído mi mensaje en la barra para no dejarme en visto?', '¿Qué fue lo último que borraste de tu celular para que yo no lo vea?', '¿Alguna vez me dijiste «ya me dormí» y seguías en el celular?', '¿Qué publicación mía te dio roche ajeno?', '¿Has revisado mi última conexión? ¿Cuántas veces esta semana?',
-  ]], ['Amigos', [
-  '¿Cuál de mis amigos te cae pésimo? Di el nombre.', '¿Cuál de mis amigos te parece más guapo?', '¿Qué amigo tuyo no me pasa ni con agua?', '¿Quién de tu trabajo o tus estudios te parece guapo?', '¿Qué cosas nuestras les cuentas a tus amigos?', 'Si tu mejor amigo me saca la vuelta contigo de testigo, ¿a quién le crees primero?', '¿Alguien te ha coqueteado desde que estamos juntos y no me lo dijiste?', '¿Irías a tomar algo a solas con alguien que gusta de ti si «es solo amistad»?', '¿A qué persona cercana a mí no soportas en las reuniones?', '¿Quién te aconsejó alguna vez que me dejaras?',
-  ]], ['Familia y plata', [
-  '¿Quién de mi familia te cae peor?', 'Si tu mamá y yo peleamos, ¿de qué lado te pones?', '¿Qué costumbre de mi casa te parece rarísima?', '¿Qué crítica de tu familia sobre mí te guardaste?', '¿Cuánto fue lo más caro que compraste y no me contaste?', '¿Alguna vez mentiste sobre lo que te costó algo?', '¿Qué gasto mío te parece plata botada?', 'Si te ganas 50 mil soles mañana, ¿cuánto me toca?', '¿Quién crees que pone más en esta relación? Con números.', '¿Me prestarías plata sin preguntar para qué?',
-  ]], ['Pendientes', [
-  '¿Qué pelea me hiciste creer que gané, pero sigues pensando que tenías razón?', '¿Por qué cosa me pediste perdón sin sentirlo?', '¿Qué me sigues sacando en cara por dentro?', '¿Cuál fue la excusa más floro que me has dado?', '¿En qué me mentiste y nunca me di cuenta?', '¿Qué hago que te molesta y te haces el loco para no pelear?', '¿Cuándo fue la última vez que te hiciste el dormido?', '¿Qué plan inventaste para no salir conmigo?', '¿Qué regalo mío no te gustó?', '¿Qué foto mía subirías solo por venganza?', '¿Qué me criticas delante de otros?', '¿En qué discusión reciente sabías que estabas mal y seguiste?',
-  ]], ['La firme', [
-  'Si viviéramos juntos, ¿qué cosa mía no aguantarías ni una semana?', '¿Qué ropa mía botarías hoy mismo?', '¿Qué opinión mía te parece una tontería?', '¿Qué hago mal y me dejo enseñar por todos menos por ti?', '¿Qué comida mía dijiste que estaba rica y era mentira?', '¿Qué chiste mío ya no te da risa?', 'Ponme nota del 1 al 20 como pareja. Y sustenta.', '¿Qué es lo más egoísta que he hecho?', '¿En qué soy más terco de lo que admito?', '¿Qué tema evitas conmigo porque ya sabes cómo termina?',
-  ]], ['Qué pasaría', [
-  'Si te ofrecen el trabajo de tu vida en otro país y yo no puedo ir, ¿te vas?', 'Si te doy a elegir: un mes sin celular o un mes sin mí, ¿qué eliges?', 'Si me convierto en cucaracha, ¿me cuidas o me das un sayonarazo?', 'Si nos perdemos en la sierra y hay un solo pan, ¿cómo lo repartes?', 'Si pudieras cambiar una sola cosa de mí, ¿cuál sería?', 'Si terminamos, ¿quién se queda con los amigos en común?', 'Si te enteras de algo feo de mí por otra persona, ¿me preguntas o investigas?', 'Si hago un viaje de amigos de dos semanas, ¿qué me prohibirías?', 'Si me quedo sin chamba un año, ¿me aguantas?', 'Si mi mejor amigo te confiesa que gusta de ti, ¿me lo dices el mismo día?',
-  ]], ['¿Está bien?', [
-  'En la mesa, tu pareja le ayuda a tu amigo a separar una hojita pegada de su comida. ¿Normal?', 'Tu pareja le pela los langostinos a otra persona porque «no sabe pelarlos». ¿Normal?', 'Tu pareja le sube el cierre de la casaca a tu amigo. ¿Normal?', 'Prestarle tu casaca a alguien que tiene frío, estando tu pareja al lado. ¿Normal?', 'Seguir siendo pata de tu ex. ¿Normal?', 'Darle like a la foto en ropa de baño de alguien que no conoces. ¿Normal?', 'Ir al cine a solas con un amigo que antes te gustaba. ¿Normal?', 'Borrar un chat «para que no se malinterprete». ¿Normal?', 'Ver el siguiente capítulo de la serie que veían juntos. ¿Se perdona?', 'Compartir audífonos en el bus con alguien del trabajo. ¿Normal?', 'Tener a tu pareja sin foto en redes «porque eres reservado». ¿Normal?', 'Pedir la clave del celular. ¿Normal?', 'Contarle a tu mamá las peleas de pareja. ¿Normal?', 'Dividir la cuenta exacta, con céntimos. ¿Normal?', 'Irte a dormir peleado. ¿Normal?', 'Decir «haz lo que quieras» cuando no quieres que lo haga. ¿Normal?', 'Dar tiempo en una relación. ¿Existe?', 'Llegar media hora tarde y decir «ya estoy en camino» desde tu cama. ¿Normal?', 'Comerse lo último que quedaba sin preguntar. ¿Normal?', 'Que tu pareja vaya solo a una boda donde está su ex. ¿Normal?', 'Hablar todos los días con un amigo que te confesó que le gustabas. ¿Normal?', 'Bailar pegado con otra persona en un tono. ¿Normal?', 'Mentir para evitar una pelea. ¿Se vale?', 'Que un coqueteo solo por chat cuente como sacar la vuelta. ¿De acuerdo?',
-  ]], ['¿Quién de los dos?', [
-  '¿Quién es más celoso, pero jura que no?', '¿Quién empieza las peleas?', '¿Quién pide perdón menos?', '¿Quién tiene más cosas escondidas en el celular?', '¿Quién se demora más en contestar?', '¿Quién exagera cuando cuenta una historia?', '¿Quién es más tacaño?', '¿Quién se pica más cuando pierde?', '¿Quién se hace más la víctima?', '¿Quién saca más en cara cosas de hace un año?', '¿Quién sería más difícil de aguantar viviendo juntos?', '¿Quién cede más?', '¿Quién tiene los amigos más insoportables?', '¿Quién tiene la familia más complicada?', '¿Quién cambia de humor sin avisar?', '¿Quién se cree más chistoso de lo que es?', '¿Quién le contestaría primero a un ex?', '¿Quién miente peor?', '¿Quién gasta más en tonterías?', '¿Quién se queda dormido en plena conversación?', '¿Quién da más consejos y no sigue ninguno?', '¿Quién ganaría un juicio por esta relación?', '¿Quién se arregla más para salir con sus amigos que para salir contigo?', '¿Quién necesita tener siempre la última palabra?',
+  ['Adivina', 'Uno pregunta y el otro adivina.', 0, [
+    [200, '¿Qué pediría yo si hoy invitas tú?'],
+    [201, '¿Qué es lo primero que miro en el celular cuando me despierto?'],
+    [202, '¿Qué me molesta más: que llegues tarde o que no avises?'],
+    [203, '¿Qué cosa tuya les cuento siempre a mis amigos?'],
+    [204, '¿Cuál es mi excusa favorita para no salir?'],
+    [205, '¿Con qué frase tuya me pico al toque?'],
+    [206, '¿Qué compraría yo primero si me caen mil soles ahorita?'],
+    [207, '¿Qué famoso me parece más guapo?'],
+    [208, '¿De qué tema puedo hablar una hora sin que nadie me pregunte?'],
+    [209, '¿Qué comida no probaría ni aunque me paguen?'],
+    [210, '¿Cuánto me dura una cólera contigo? En horas.'],
+    [211, '¿Qué hago cuando me dejas en visto?'],
+    [212, '¿Qué película o serie he visto mil veces?'],
+    [213, '¿Cuál de tus amigos me cae mejor?'],
+    [214, '¿Qué mentira chiquita digo casi todos los días?'],
+    [215, '¿Qué me da más miedo: una cucaracha voladora, un temblor o tu mamá?'],
+    [216, '¿A quién llamaría primero si me meto en un problema?'],
+    [217, '¿En qué trabajaría yo si la plata no importara?'],
+    [218, '¿Qué pienso de tu última foto? La firme.'],
+    [219, '¿A dónde te llevaría el primer día que nos veamos?'],
+    [220, '¿Qué emoji uso más contigo?'],
+    [221, '¿Qué me compré y ya me arrepentí?'],
+    [222, '¿A qué planes digo que sí cuando por dentro no quiero ir?'],
+    [223, '¿Qué nota del 1 al 20 me pongo yo como pareja?'],
+  ]],
+  ['Defiéndelo', 'Un minuto, aunque no te lo creas.', 0, [
+    [300, 'Convénceme de que llegar una hora tarde es una muestra de cariño.'],
+    [301, 'Convénceme de que dejar en visto es de buena educación.'],
+    [302, 'Convénceme de que la Inca Kola es más rica caliente.'],
+    [303, 'Convénceme de que el ceviche se come de noche.'],
+    [304, 'Convénceme de que quedarse dormido en plena videollamada es romántico.'],
+    [305, 'Convénceme de que revisarle el celular al otro es por su bien.'],
+    [306, 'Convénceme de que nunca hay que pedir perdón primero.'],
+    [307, 'Convénceme de que olvidarse del aniversario no es tan grave.'],
+    [308, 'Convénceme de que un audio de cinco minutos es un regalo.'],
+    [309, 'Convénceme de que comerse la última papa sin preguntar es lo correcto.'],
+    [310, 'Convénceme de que ver el capítulo sin mí fue para cuidarme de los spoilers.'],
+    [311, 'Convénceme de que «ya estoy en camino» también vale desde la ducha.'],
+    [312, 'Convénceme de que el que pierde en Picón es el que mejor juega.'],
+    [313, 'Convénceme de que ser pata de todos tus ex es de gente madura.'],
+    [314, 'Convénceme de que gastarse media quincena en zapatillas es una inversión.'],
+    [315, 'Convénceme de que un «ok» seco es una respuesta completa.'],
+    [316, 'Convénceme de que tu amigo más insoportable es buena gente.'],
+    [317, 'Convénceme de que las cucarachas merecen respeto.'],
+    [318, 'Convénceme de que hacerse el dormido evita guerras.'],
+    [319, 'Convénceme de que mi mamá siempre tiene la razón.'],
+  ]],
+  ['Esta semana', 'Vuelven cada semana.', 7, [
+    [400, '¿Qué hice esta semana que te molestó y no me dijiste?'],
+    [401, '¿Quién ganó más discusiones esta semana? Con pruebas.'],
+    [402, '¿Cuál fue mi peor mensaje de la semana?'],
+    [403, '¿Qué me ibas a contar esta semana y se te pasó?'],
+    [404, '¿Quién te hizo renegar más esta semana?'],
+    [405, '¿En qué gastaste plata esta semana que no hacía falta?'],
+    [406, '¿Qué mentirita dijiste esta semana? A quien sea.'],
+    [407, '¿A quién stalkeaste esta semana?'],
+    [408, '¿Cuántas horas de celular llevas esta semana? Manda la captura.'],
+    [409, '¿Qué hice bien esta semana? Una sola cosa, no exageres.'],
+    [410, '¿Cuál fue tu peor roche de la semana?'],
+    [411, '¿Qué prometiste esta semana y no cumpliste?'],
+    [412, '¿Qué chisme de esta semana todavía no me cuentas?'],
+    [413, '¿Quién de los dos estuvo más pesado esta semana?'],
+    [414, '¿Qué me quedaste debiendo esta semana?'],
+    [415, '¿Qué plan de la próxima semana te da flojera?'],
+  ]],
+  ['¿Sigues igual?', 'Ya la contestaron. ¿Cambió algo?', 30, [
+    [10, '¿A quién tienes silenciado o archivado para que no salga en tu pantalla?'],
+    [11, '¿Qué chat no te gustaría que lea ahorita?'],
+    [15, '¿Cuántas veces has leído mi mensaje en la barra para no dejarme en visto?'],
+    [20, '¿Cuál de mis amigos te cae pésimo? Di el nombre.'],
+    [36, '¿Qué gasto mío te parece plata botada?'],
+    [38, '¿Quién crees que pone más en esta relación? Con números.'],
+    [42, '¿Qué me sigues sacando en cara por dentro?'],
+    [45, '¿Qué hago que te molesta y te haces el loco para no pelear?'],
+    [52, 'Si viviéramos juntos, ¿qué cosa mía no aguantarías ni una semana?'],
+    [58, 'Ponme nota del 1 al 20 como pareja. Y sustenta.'],
+    [61, '¿Qué tema evitas conmigo porque ya sabes cómo termina?'],
+    [62, 'Si te ofrecen el trabajo de tu vida en otro país y yo no puedo ir, ¿te vas?'],
+    [66, 'Si pudieras cambiar una sola cosa de mí, ¿cuál sería?'],
+    [97, '¿Quién empieza las peleas?'],
+    [98, '¿Quién pide perdón menos?'],
   ]],
 ];
-const PICANTES = TEMAS_PREG.flatMap(([, l], t) => l.map(p => ({ p, t })));
+const PICANTES = Object.fromEntries(TEMAS_PREG.flatMap(([, , cada, l], t) => l.map(([i, p]) => [i, { p, t, cada }])));
 // La sección solo aparece en los celulares que abrieron una vez el link privado. Acá está solo su huella, no el link.
 const HUELLA_PREG = '37277d7dd2dbde7067c52552e8736e890de8550d1cdb473b12717bc70e570411';
 async function llavePregVale(llave) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, '0')).join(''); return h === HUELLA_PREG; }
@@ -32,21 +98,30 @@ const juntosPreg = () => conectado() && !!sala.otroPreg; // el otro también las
 let temaPreg = -1; // -1: de todo un poco
 const pregVale = x => Number.isInteger(x?.i) ? !!PICANTES[x.i] : typeof x?.p === 'string' && !!x.p.trim();
 const textoPreg = x => Number.isInteger(x.i) ? PICANTES[x.i].p : x.p.slice(0, 160);
-function otraPreg() { // no repite hasta que se acaban
-  const todas = PICANTES.map((_, i) => i).filter(i => temaPreg < 0 || PICANTES[i].t === temaPreg); S.pvistas = (S.pvistas || []).filter(i => PICANTES[i]); let libres = todas.filter(i => !S.pvistas.includes(i));
-  if (!libres.length) { S.pvistas = S.pvistas.filter(i => !todas.includes(i) || i === S.preg?.i); libres = todas.filter(i => i !== S.preg?.i); } ponPreg({ i: azarDe(libres) });
+// Las de una sola vez se anotan en S.pvistas y no vuelven. Las que vuelven guardan en S.pcuando el último día que salieron.
+const PRIMERAS_PREG = new Date(2026, 11, 29).getTime(); // las primeras se terminaron ese día: desde ahí se cuenta el mes
+const diaDe = ts => { const d = new Date(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const tocaPreg = i => { const ts = S.pcuando?.[i] || (i < 120 ? PRIMERAS_PREG : 0); return ts ? diaDe(ts) + PICANTES[i].cada : 0; }; // el día en que vuelve
+const librePreg = i => PICANTES[i].cada ? tocaPreg(i) <= diaDe(Date.now()) : !(S.pvistas || []).includes(i);
+const delTema = () => Object.keys(PICANTES).map(Number).filter(i => temaPreg < 0 || PICANTES[i].t === temaPreg);
+function yaSalio(i) { if (PICANTES[i].cada) (S.pcuando ??= {})[i] = Date.now(); else if (!(S.pvistas ??= []).includes(i)) S.pvistas.push(i); }
+function otraPreg() { const libres = delTema().filter(i => librePreg(i) && i !== S.preg?.i); libres.length ? ponPreg({ i: azarDe(libres) }) : preguntas(true, true); }
+function ponPreg(x) { S.preg = x; if (Number.isInteger(x.i)) yaSalio(x.i); guarda(); if (juntosPreg()) sala.manda('preg', x); preguntas(true); }
+function cuandoVuelven() { // la fecha de la primera que vuelve
+  const l = delTema().filter(i => PICANTES[i].cada).map(tocaPreg); if (!l.length) return ''; const d = Math.max(Math.min(...l), diaDe(Date.now()) + 1);
+  return new Date(d * 864e5).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
-function ponPreg(x) { S.preg = x; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda(); if (juntosPreg()) sala.manda('preg', x); preguntas(true); }
 function recibePreg(s, x) { // el otro pasó de pregunta
-  if (!S.conPreg || !pregVale(x)) return; S.preg = Number.isInteger(x.i) ? { i: x.i } : { p: x.p.slice(0, 160), de: s.otro.n }; if (Number.isInteger(x.i)) S.pvistas = [...(S.pvistas || []).filter(i => i !== x.i), x.i]; guarda();
+  if (!S.conPreg || !pregVale(x)) return; S.preg = Number.isInteger(x.i) ? { i: x.i } : { p: x.p.slice(0, 160), de: s.otro.n }; if (Number.isInteger(x.i)) yaSalio(x.i); guarda();
   if (vista === 'preguntas') { preguntas(true); vibra(30); } else if (vista && Date.now() - (s.avisoP || 0) > 60000) { s.avisoP = Date.now(); pista(`${s.otro.n} está en Preguntas`, 3000); }
 }
-function preguntas(cambio) {
+function preguntas(cambio, fin) { // fin: ya no quedan en este tema
   if (!S.conPreg) return vistaSala();
-  if (!pregVale(S.preg)) return otraPreg(); const x = S.preg, t = Number.isInteger(x.i) ? TEMAS_PREG[PICANTES[x.i].t][0] : x.de ? `Te pregunta ${esc(x.de)}` : 'Tu pregunta';
-  const m = ver(`<h1 class="titulo">Preguntas para pelear</h1><div class="temas" role="group" aria-label="Temas">${[['De todo'], ...TEMAS_PREG].map(([n], i) => `<button data-t="${i - 1}" aria-pressed="${i - 1 === temaPreg}">${n}</button>`).join('')}</div><div class="tarjeta"><p>${t}</p><blockquote>${esc(textoPreg(x))}</blockquote></div><button class="grande" id="otra">Otra pregunta</button><div class="juntos"><span class="nota">${juntosPreg() ? `${esc(sala.otro.n)} ve la misma.` : ''}</span><button class="enlace" id="mia">Escribir la mía</button></div>`, { nav: 'preguntas', clase: 'pagina' + (cambio === true ? ' quieta' : '') });
+  if (!fin && !pregVale(S.preg)) return otraPreg(); const x = S.preg, T = !fin && Number.isInteger(x.i) && TEMAS_PREG[PICANTES[x.i].t], t = fin ? '' : T ? T[0] : x.de ? `Te pregunta ${esc(x.de)}` : 'Tu pregunta', f = fin && cuandoVuelven();
+  const dentro = fin ? `<blockquote>${temaPreg < 0 ? 'Ya las hicieron todas' : f ? 'Por ahora no quedan' : 'De estas ya no quedan'}</blockquote>${f ? `<small>${temaPreg < 0 ? 'Algunas vuelven' : 'Vuelven'} el ${f}.</small>` : ''}` : `<p>${t}</p><blockquote>${esc(textoPreg(x))}</blockquote>${T ? `<small>${T[1]}</small>` : ''}`;
+  const m = ver(`<h1 class="titulo">Preguntas para pelear</h1><div class="temas" role="group" aria-label="Temas">${[['De todo'], ...TEMAS_PREG].map(([n], i) => `<button data-t="${i - 1}" aria-pressed="${i - 1 === temaPreg}">${n}</button>`).join('')}</div><div class="tarjeta">${dentro}</div><button class="grande" id="otra"${fin ? ' hidden' : ''}>Otra pregunta</button><div class="juntos"><span class="nota">${!fin && juntosPreg() ? `${esc(sala.otro.n)} ve la misma.` : ''}</span><button class="enlace" id="mia">Escribir la mía</button></div>`, { nav: 'preguntas', clase: 'pagina' + (cambio === true ? ' quieta' : '') });
   const fila = $('.temas', m), act = $('.temas [aria-pressed=true]', m); fila.scrollLeft = act.offsetLeft - (fila.clientWidth - act.offsetWidth) / 2;
   if (cambio === true) anima($('.tarjeta', m), [{ translate: '40px 0', rotate: '3deg', opacity: 0 }, { translate: '0 0', rotate: '0deg', opacity: 1 }], { duration: 220 });
   $$('.temas button', m).forEach(b => b.onclick = () => { temaPreg = +b.dataset.t; otraPreg(); }); $('#otra', m).onclick = otraPreg;
-  $('#mia', m).onclick = () => { $('.tarjeta', m).innerHTML = '<label for="prop">Tu pregunta</label><input id="prop" maxlength="160" autocomplete="off">'; $('#otra', m).textContent = 'Preguntar'; $('#mia', m).textContent = 'Cancelar'; $('#mia', m).onclick = () => preguntas(true); $('#prop', m).focus(); $('#otra', m).onclick = () => { const p = $('#prop', m).value.trim(); p ? ponPreg({ p }) : $('#prop', m).focus(); }; };
+  $('#mia', m).onclick = () => { $('.tarjeta', m).innerHTML = '<label for="prop">Tu pregunta</label><input id="prop" maxlength="160" autocomplete="off">'; $('#otra', m).hidden = false; $('#otra', m).textContent = 'Preguntar'; $('#mia', m).textContent = 'Cancelar'; $('#mia', m).onclick = () => preguntas(true, fin); $('#prop', m).focus(); $('#otra', m).onclick = () => { const p = $('#prop', m).value.trim(); p ? ponPreg({ p }) : $('#prop', m).focus(); }; };
 }

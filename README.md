@@ -16,7 +16,7 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Dieciséis juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
 
-**Preguntas para pelear.** `js/preguntas.js`, sección aparte, visible solo en los celulares que abrieron el link privado (en el código solo está su huella), sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma.
+**Preguntas para pelear.** `js/preguntas.js`, sección aparte, visible solo en los celulares que abrieron el link privado (en el código solo está su huella), sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma. Cada pregunta tiene un número propio que no se reusa. «Adivina» y «Defiéndelo» salen una sola vez; «Esta semana» vuelve a los 7 días y «¿Sigues igual?», a los 30. Cuando se acaban, lo dice y no repite.
 
 **Usuarios.** `js/cuenta.js` y `servidor/cuentas.sql` (Supabase): nombre y clave de 4 números. El celular manda y la nube guarda una copia que se junta sola; lo que los demás tienen anotado de uno también vuelve. Si el servidor se cae, se juega igual. En las pruebas hace de servidor `pruebas/nube_falsa.py`.
 

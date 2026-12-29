@@ -17,7 +17,7 @@ const jugados = riv => Object.values(riv || {}).reduce((t, r) => t + (r.g || 0) 
 const soloSala = s => s ? { cod: s.cod, con: s.con, ts: s.ts, n: s.n } : null;
 function paraNube() {
   const d = Object.values(S.duelos).filter(x => x.est === 'hecho').sort((a, b) => b.ts - a.ts).slice(0, 20);
-  return copiaDe({ v: S.v, yo: S.yo, yots: S.yots || 0, riv: S.riv, piques: S.piques, duelos: Object.fromEntries(d.map(x => [x.P.id, { ...x, t: [] }])), sala: soloSala(S.sala), salas: Object.fromEntries(Object.values(S.salas).map(s => [s.cod, soloSala(s)])), grupos: S.grupos, gr: S.gr || null, conPreg: S.conPreg || null, pvistas: S.pvistas || [] });
+  return copiaDe({ v: S.v, yo: S.yo, yots: S.yots || 0, riv: S.riv, piques: S.piques, duelos: Object.fromEntries(d.map(x => [x.P.id, { ...x, t: [] }])), sala: soloSala(S.sala), salas: Object.fromEntries(Object.values(S.salas).map(s => [s.cod, soloSala(s)])), grupos: S.grupos, gr: S.gr || null, conPreg: S.conPreg || null, pvistas: S.pvistas || [], pcuando: S.pcuando || {} });
 }
 let firmaYo; const ponYo = (yo, ts) => { S.yo = yo; S.yots = ts || 0; firmaYo = JSON.stringify(yo); };
 // Lo de la nube y lo de este celular: las cuentas solo suben, así que se queda la más alta de cada una y nada se suma dos veces.
@@ -32,6 +32,7 @@ function juntaNube(R) {
   [R.sala, ...Object.values(R.salas || {})].forEach(s => { if (s && s.cod !== S.sala?.cod && !S.salas[s.cod]) S.salas[s.cod] = s; });
   Object.entries(R.grupos || {}).forEach(([c, g]) => { if (S.grupos[c]) mezcla(S.grupos[c], g); else S.grupos[c] = g; });
   if (typeof S.conPreg !== 'string' && R.conPreg) S.conPreg = R.conPreg; S.pvistas = [...new Set([...(R.pvistas || []), ...(S.pvistas || [])])];
+  S.pcuando ??= {}; Object.entries(R.pcuando || {}).forEach(([i, ts]) => { S.pcuando[i] = max(S.pcuando[i], ts); });
 }
 // Lo que los demás tienen anotado de mí. Ellos lo ven al revés. Así vuelve un puntaje aunque el otro no esté conectado.
 const abiertaCon = u => [S.sala, ...Object.values(S.salas)].some(s => s?.con === u && s.P && S.duelos[s.P.id]?.est !== 'hecho');
