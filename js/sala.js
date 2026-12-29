@@ -1,5 +1,5 @@
 // La sala: primero entran los dos y después juegan, siempre a la vez y cada uno en su celular.
-// Supabase solo pasa los mensajes; no se guarda nada allá. La clave es la pública («publishable»), hecha para ir a la vista; el proyecto no tiene tablas.
+// Supabase solo pasa los mensajes de la sala. La clave es la pública («publishable»), hecha para ir a la vista; los usuarios están en cuenta.js.
 // La sala queda guardada en cada celular: la próxima vez basta con abrir Picón.
 const VIVO = { url: 'wss://obieccorpeijszdqwgwh.supabase.co/realtime/v1/websocket', clave: 'sb_publishable_gOhnTZ9LIYUdlEYedRx9Og_oQs0yv0B' };
 const UNI = { ya: 'Rondas ganadas', penal: 'Goles', ykp: 'Puntos' }; // qué se cuenta en los frente a frente
@@ -291,16 +291,20 @@ function limpiaResultado(P, u) {
   if (!/^[a-z0-9]{8}$/.test(P.id) || !P.p.every(q => typeof q.n === 'string' && mascaraVale(q.m)) || !enteros(v.pts, 2, 0, 99) || ![-1, 0, 1].includes(v.gana) || !Array.isArray(v.det) || v.det.length > 20) return null;
   return { id: P.id, g: P.g, q: idVale(P.q) ? P.q : '', s: String(P.s).slice(0, 20), c: String(P.c || '').slice(0, 90), x: '', p: P.p.map(q => ({ u: q.u, n: q.n.slice(0, 14), m: q.m })), d: [], i: [0, 1].map(k => lim(Math.trunc(+P.i?.[k]) || 0, 0, 99)), v: { pts: v.pts, gana: v.gana, uni: UNI[P.g], det: v.det.map(f => [0, 1, 2].map(i => String(f?.[i] ?? '').slice(0, 14)).concat([0, 1].includes(f?.[3]) ? f[3] : -1)) } };
 }
+// Los piques que me pasa el otro (él los ve al revés). Devuelve si cambió algo y si se borró una deuda.
+function juntaPiques(u, l, abierta, tope = 12) {
+  let cambio = false, menos = false; if (Array.isArray(l)) l.slice(0, tope).forEach(q => {
+    if (!idVale(q?.id) || typeof q.c !== 'string' || !enteros(q.pts, 2, 0, 999)) return; const debia = deudas().length, hay = Object.hasOwn(S.piques, q.id), y = hay ? S.piques[q.id] : S.piques[q.id] = { id: q.id, u, c: q.c.slice(0, 90), pts: [0, 0], ts: Math.min(Date.now(), +q.ts || 0), fin: false, pag: false }, era = JSON.stringify(y);
+    if (y.u !== u) return; if (!abierta) y.pts = [Math.max(y.pts[0], q.pts[1]), Math.max(y.pts[1], q.pts[0])]; if (q.c.slice(0, 90) < y.c) y.c = q.c.slice(0, 90); y.fin ||= q.fin === true; y.pag ||= q.pag === true;
+    if (!hay || JSON.stringify(y) !== era) cambio = true; if (hay && deudas().length < debia) menos = true;
+  }); return [cambio, menos];
+}
 function recibeEstado(x) {
   const s = sala, u = s.otro.u, r = S.riv[u]; if (!r || !x) return; let cambio = false, dicho = '';
   if (Array.isArray(x.d)) x.d.slice(0, 6).forEach(q => { try { const P = limpiaResultado(q?.P, u); if (!P || S.duelos[P.id]?.est === 'hecho') return; if (P.id === S.sala.P?.id) { s.llego = P; return; } const gana = resultado(P, []).gana; S.duelos[P.id] = { P, t: [], rol: P.p.findIndex(z => z.u === S.yo.u), est: 'hecho', gana, ts: Math.min(Date.now(), +q.ts || Date.now()) }; cambio = true; dicho = `Llegó un resultado de ${r.n}`; } catch { /* no cuadra: se ignora */ } });
   // Con una partida todavía sin cerrar acá, la cuenta del otro ya la incluye: se espera para no sumarla dos veces.
   const abierta = S.sala.P && S.duelos[S.sala.P.id]?.est !== 'hecho'; if (enteros(x.r, 3, 0, 9999) && !abierta) { const y = [Math.max(r.g, x.r[1]), Math.max(r.p, x.r[0]), Math.max(r.e, x.r[2])]; if (y[0] !== r.g || y[1] !== r.p || y[2] !== r.e) { [r.g, r.p, r.e] = y; cambio = true; } }
-  if (Array.isArray(x.q)) x.q.slice(0, 12).forEach(q => {
-    if (!idVale(q?.id) || typeof q.c !== 'string' || !enteros(q.pts, 2, 0, 999)) return; const debia = deudas().length, hay = Object.hasOwn(S.piques, q.id), y = hay ? S.piques[q.id] : S.piques[q.id] = { id: q.id, u, c: q.c.slice(0, 90), pts: [0, 0], ts: Math.min(Date.now(), +q.ts || 0), fin: false, pag: false }, era = JSON.stringify(y);
-    if (y.u !== u) return; if (!abierta) y.pts = [Math.max(y.pts[0], q.pts[1]), Math.max(y.pts[1], q.pts[0])]; if (q.c.slice(0, 90) < y.c) y.c = q.c.slice(0, 90); y.fin ||= q.fin === true; y.pag ||= q.pag === true;
-    if (!hay || JSON.stringify(y) !== era) cambio = true; if (hay && deudas().length < debia) dicho = 'Una deuda menos';
-  });
+  const [mas, menos] = juntaPiques(u, x.q, abierta); cambio ||= mas; if (menos) dicho = 'Una deuda menos';
   if (!cambio) return; guarda(); if (dicho) pista(dicho, 2600);
   if (vista === 'marcador') marcador(true); else if (vista === 'sala') vistaSala(true);
 }

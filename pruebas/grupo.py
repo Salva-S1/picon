@@ -7,6 +7,7 @@
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse
 from playwright.sync_api import sync_playwright
 from jugadas import foto, jugar, medidas, carpeta, A_LA_VEZ
+from nube_falsa import Nube
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 QUE, _, resto = sys.argv[1].partition(':'); LISTA = resto.split(',') if resto else []
 carpeta[0] = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None; MOV = os.environ.get('PICON_MOV'); errores = []
@@ -15,11 +16,12 @@ class Mudo(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Mudo, directory=str(RAIZ))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'
 with sync_playwright() as pw:
-    nav = pw.chromium.launch()
+    nav = pw.chromium.launch(); NUBE = Nube()
     def movil(n, oscuro=False):
         c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if MOV else 'reduce')
-        p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{n}: {e}')); p.on('console', lambda m: errores.append(f'{n}: {m.text}') if m.type == 'error' else None); return p
-    def perfil(p, n, m): p.click(f'button[data-m="{m}"]'); p.fill('#nombre', n); p.click('#ok')
+        NUBE.pon(c); p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{n}: {e}')); p.on('console', lambda m: errores.append(f'{n}: {m.text}') if m.type == 'error' else None); return p
+    def perfil(p, nombre, m, clave='1234'):   # nombre y clave; si es nuevo, también personaje
+        p.fill('#nombre', nombre); p.fill('#clave', clave); p.click('#ok'); p.click(f'button[data-m="{m}"]'); p.click('#ok')
     def gente(ps, n):
         for p in ps: p.wait_for_function("n=>vista==='sala'&&grupo.presentes().length===n", arg=n - 1, timeout=20000)
     def entra(n, m, oscuro=False): p = movil(n, oscuro); p.goto(LINK); p.click('#ir'); perfil(p, n, m); return p
@@ -46,7 +48,7 @@ with sync_playwright() as pw:
         r = [re.sub('^Te toca pagar', 'Paga Papá', x) for x in r]; assert len(set(r)) == 1, r; print('igual en todos:', r[0][:230]); return r[0]
     def iguales(ps):
         ps[0].wait_for_timeout(1500); h = {p.evaluate('huella(G())') for p in ps}; assert len(h) == 1, h
-    A = movil('A'); A.goto(URL); A.click('#varios'); perfil(A, 'Ana', 0); A.wait_for_selector('#wa'); foto(A, 'g-solo')
+    A = movil('A'); A.goto(URL); perfil(A, 'Ana', 0); A.click('#varios'); A.wait_for_selector('#wa'); foto(A, 'g-solo')
     COD = re.search(r'#(g\w{10})', urllib.parse.unquote(A.locator('#wa').get_attribute('href'))).group(1); LINK = URL + '#' + COD
     if QUE == 'juegos':
         B, C = entra('Leo', 1, True), entra('Papá', 0); P = [A, B, C]; gente(P, 3)

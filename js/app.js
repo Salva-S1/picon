@@ -1,4 +1,4 @@
-// La aplicación: entrar a la sala, elegir juego y castigo, resultado y marcador. Todo se guarda solo en el celular de cada uno.
+// La aplicación: entrar a la sala, elegir juego y castigo, resultado y marcador. Todo se guarda en el celular de cada uno y, si tiene clave, también en su usuario (cuenta.js).
 const DIRECCION = location.origin + location.pathname.replace(/index\.html$/, '');
 
 // Reglas: ningún castigo obliga a levantarse ni da vergüenza ajena (nada de cantar, acentos o imitar).
@@ -24,8 +24,9 @@ try { S = { ...S, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch 
 const guarda = () => {
   const nuevos = l => Object.keys(l).sort((a, b) => l[b].ts - l[a].ts);
   nuevos(S.duelos).slice(60).forEach(i => { delete S.duelos[i]; }); nuevos(S.piques).slice(40).forEach(i => { if (S.piques[i].fin) delete S.piques[i]; });
+  const f = JSON.stringify(S.yo); if (f !== firmaYo) { S.yots = Date.now(); firmaYo = f; } if (S.cta) porSubir();
   try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { /* idem */ }
-};
+}; firmaYo = JSON.stringify(S.yo);
 // Los que ya jugaban antes de que existiera la sala caen solos en la misma, sin link: su código sale de los dos.
 if (!(S.v >= 2)) {
   S.v = 2; delete S.int; S.sala = null; Object.keys(S.duelos).forEach(i => { if (S.duelos[i].est !== 'hecho') delete S.duelos[i]; });
@@ -123,9 +124,10 @@ function pegaLink() {
   $('#ok', m).onclick = () => { const h = $('#elink', m).value.match(/#([\w.-]{10,700})/); if (h) location.hash = h[1]; else $('#mal', m).textContent = 'Ese no es un link de Picón. Cópialo completo.'; }; $('#no', m).onclick = vistaSala; $('#elink', m).focus();
 }
 function sinSala(cod, l = []) { // l: los que ya son de esa sala, según el link
+  if (!S.yo && !cod) return cuenta(vistaSala);
   if (S.yo && !cod && salas().length + grupos().length) return vistaSalas(); const h = l[0];
-  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${h ? `<button class="enlace" id="soy">Yo soy ${esc(h.n)}, en otro celular</button>` : cod ? '' : `<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? ${esApp() ? 'Pégalo acá y entras.' : 'Ábrelo y entras de frente.'}</p>${botonPegar()}`}`); armaPegar(m); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
-  $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h)); if (h) $('#soy', m).onclick = () => soyYo(h, cod, null);
+  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${cod ? '' : `<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? ${esApp() ? 'Pégalo acá y entras.' : 'Ábrelo y entras de frente.'}</p>${botonPegar()}`}`); armaPegar(m); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
+  $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h));
 }
 function entra(cod, otro) {
   if (S.gr) dejaGrupo();
@@ -160,14 +162,16 @@ function vistaSalas(quieta) {
 }
 
 // --- Quién es quién -----------------------------------------------------------------
-// El link lleva a los de la sala: [[usuario, nombre, personaje], …]. Terminado en «.0» es la entrada personal del primero.
-const linkSala = mio => { const r = elRival(); return `${DIRECCION}#${S.sala.cod}.${aLink([[S.yo.u, S.yo.n, S.yo.m], ...(r && r.g + r.p + r.e ? [[S.sala.con, r.n, r.m]] : [])])}${mio ? '.0' + (typeof S.conPreg === 'string' ? '.' + S.conPreg : '') : ''}`; };
+// El link lleva a los de la sala: [[usuario, nombre, personaje], …]. Terminado en «.0» era la entrada personal del primero: ahora cada uno entra con su clave, pero las viejas siguen abriendo.
+const linkSala = () => { const r = elRival(); return `${DIRECCION}#${S.sala.cod}.${aLink([[S.yo.u, S.yo.n, S.yo.m], ...(r && r.g + r.p + r.e ? [[S.sala.con, r.n, r.m]] : [])])}`; };
 const gente = l => (Array.isArray(l) ? l : []).slice(0, 2).filter(q => Array.isArray(q) && typeof q[0] === 'string' && /^[a-z0-9]{10}$/.test(q[0]) && typeof q[1] === 'string' && q[1].trim() && mascaraVale(q[2])).map(([u, n, m]) => ({ u, n: n.slice(0, 14), m }));
-function soyYo(q, cod, otro) { cierraSala(); S.yo = { u: q.u, n: q.n, m: q.m }; if (S.sala?.cod === cod) S.sala = null; entra(cod, otro); pista(`Hola, ${q.n}`, 2500); }
+function soyYo(q, cod, otro) { // un usuario de antes que vuelve: si no tenía clave, se la pone acá mismo
+  cierraSala(); ponYo({ u: q.u, n: q.n, m: q.m }, Date.now()); if (S.sala?.cod === cod) S.sala = null; const va = () => { entra(cod, otro?.u === S.yo.u ? null : otro); pista(`Hola, ${S.yo.n}`, 2500); }; if (S.cta || sinClave) return va(); cuenta(va, q.n);
+}
 function quienEres(cod, l) {
   const m = ver(`<h1 class="titulo">¿Quién eres?</h1><div class="quien">${l.map((q, i) => `<button data-q="${i}">${mascara(q.m)}<span>${esc(q.n)}</span></button>`).join('')}</div><button class="enlace" id="otra">${S.yo && !l.some(q => q.u === S.yo.u) ? `Sigo como ${esc(S.yo.n)}` : 'Soy otra persona'}</button>`, { clase: 'pagina' });
   $$('[data-q]', m).forEach(b => b.onclick = () => { const i = +b.dataset.q; soyYo(l[i], cod, l[1 - i]); });
-  $('#otra', m).onclick = () => { if (S.yo && !l.some(q => q.u === S.yo.u)) return entra(cod); S.yo = null; perfil(p => { S.yo = p; entra(cod); S.sala.nuevo = true; guarda(); }); };
+  $('#otra', m).onclick = () => { if (S.yo && !l.some(q => q.u === S.yo.u)) return entra(cod); S.yo = null; cuenta(() => { entra(cod); if (!jugados(S.riv)) S.sala.nuevo = true; guarda(); }); };
 }
 // El otro celular dice que en esta sala jugaba alguien más: puede ser la misma persona con el celular en blanco.
 function eresTu(c) {
@@ -175,15 +179,10 @@ function eresTu(c) {
   $('#si', m).onclick = () => { const o = sala.otro, cod = S.sala.cod; sala.envia({ t: 'soy' }); soyYo(c, cod, o); }; $('#no', m).onclick = () => { S.sala.nuevo = true; guarda(); vistaSala(); };
 }
 function repetido() {
-  cierraSala(); const m = ver(`<div class="reglas">${mascara(S.yo.m, 'pierde', 'grande-m')}<h1>${esc(S.yo.n)} entró por otro lado</h1><p>Tu usuario está abierto en otra pestaña o en otro celular. Solo puede estar en uno.</p><button class="grande" id="ok">Seguir acá</button><button class="enlace" id="no">No soy ${esc(S.yo.n)}</button></div>`, { clase: 'pagina' });
-  $('#ok', m).onclick = vistaSala; $('#no', m).onclick = noSoy;
+  cierraSala(); const m = ver(`<div class="reglas">${mascara(S.yo.m, 'pierde', 'grande-m')}<h1>${esc(S.yo.n)} entró por otro lado</h1><p>Tu usuario está abierto en otra pestaña o en otro celular. Solo puede estar en uno a la vez.</p><button class="grande" id="ok">Seguir acá</button><button class="enlace" id="no">No soy ${esc(S.yo.n)}</button></div>`, { clase: 'pagina' });
+  $('#ok', m).onclick = vistaSala; $('#no', m).onclick = S.cta ? cierraSesion : noSoy;
 }
-const noSoy = () => { const r = elRival(), cod = S.sala?.cod; cierraSala(); cierraGrupo(); if (cod && r && /^[a-z0-9]{10}$/.test(S.sala.con)) return quienEres(cod, [{ u: S.yo.u, n: S.yo.n, m: S.yo.m }, { u: S.sala.con, n: r.n, m: r.m }]); S.yo = null; perfil(p => { S.yo = p; if (cod) return entra(cod); guarda(); vistaSala(); }); };
-function miUsuario() {
-  const yo = S.yo, m = ver(`<div class="reglas">${mascara(yo.m, 'gana', 'grande-m')}<h1>Eres ${esc(yo.n)}</h1><p>${S.sala ? 'Este celular ya te conoce. Guarda tu entrada por si lo cambias o se borra: es un link solo tuyo, y con él entras como tú.' : 'Este celular ya te conoce. Cuando tengas una sala vas a poder guardar tu entrada.'}</p>${S.sala ? `<a class="grande" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`🥊 Mi entrada a Picón (es solo para mí, soy ${yo.n}):\n${linkSala(true)}`)}">Mandármela por WhatsApp</a>` : ''}<button class="grande claro" id="cam">Cambiar nombre o personaje</button><div class="juntos">${S.sala ? '<button class="enlace" id="cop">Copiar mi entrada</button>' : ''}<button class="enlace" id="no">No soy ${esc(yo.n)}</button></div></div>`, { clase: 'pagina' });
-  if (S.sala) $('#cop', m).onclick = e => copia(e.target, linkSala(true), linkSala(true));
-  $('#cam', m).onclick = () => perfil(p => { cambiaCara(p.m, p.n); vistaSala(); }, yo); $('#no', m).onclick = noSoy;
-}
+const noSoy = () => { const r = elRival(), cod = S.sala?.cod; cierraSala(); cierraGrupo(); if (cod && r && /^[a-z0-9]{10}$/.test(S.sala.con)) return quienEres(cod, [{ u: S.yo.u, n: S.yo.n, m: S.yo.m }, { u: S.sala.con, n: r.n, m: r.m }]); S.yo = null; cuenta(() => cod ? entra(cod) : vistaSala()); };
 async function copia(b, todo, url) { try { await navigator.clipboard.writeText(todo); b.textContent = 'Copiado'; } catch { b.parentNode.insertAdjacentHTML('afterend', `<input readonly aria-label="Link" value="${esc(url)}">`); b.parentNode.nextSibling.select(); } }
 
 // Los juegos van en tres pestañas para que todo entre sin bajar.
@@ -229,14 +228,13 @@ function selector(titulo, sel, suya = -1) {
   };
   return { html, une, get sel() { return sel; } };
 }
-function perfil(listo, def) {
+function perfil(listo, def, nuevo) { // nuevo: usuario que recién se crea; el nombre ya lo puso con su clave
   const suya = elRival()?.m, q = selector('Elige tu personaje', def?.m ?? (suya === 0 ? 1 : 0), sala?.otro?.m);
   const m = ver(`${q.html}
-    <label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off" value="${esc(def?.n)}"><button class="grande" id="ok">Listo, vamos</button>`, { clase: 'pagina' });
-  q.une(m);
-  $('#ok', m).onclick = () => { const n = $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } navigator.storage?.persist?.().catch(() => {}); listo({ u: nuevoId(10), n, m: q.sel }); };
+    ${nuevo ? `<p class="nota">Usuario nuevo: <b>${esc(nuevo.n)}</b></p>` : `<label for="nombre">Tu nombre o chapa</label><input id="nombre" maxlength="14" autocomplete="off" value="${esc(def?.n)}">`}<button class="grande" id="ok">Listo, vamos</button>${nuevo ? '<button class="enlace" id="atras">Yo ya tenía usuario</button>' : ''}`, { clase: 'pagina' });
+  q.une(m); if (nuevo) { $('#salir').hidden = true; $('#atras', m).onclick = nuevo.atras; }
+  $('#ok', m).onclick = () => { const n = nuevo ? nuevo.n : $('#nombre', m).value.trim(); if (!n) { $('#nombre', m).focus(); return $('#nombre', m).placeholder = 'Pon tu nombre, pe'; } $('#ok', m).disabled = true; listo({ u: nuevoId(10), n, m: q.sel }); };
 }
-const conPerfil = fn => S.yo ? fn() : perfil(p => { S.yo = p; guarda(); fn(); });
 
 // --- Resultado ------------------------------------------------------------------
 function registra(P, t, rol, c) {
@@ -269,6 +267,7 @@ function aviso(a, b) { const m = ver(`<div class="reglas">${mascara(2, 'pierde',
 
 // --- Entrar -----------------------------------------------------------------------
 function arranca() {
+  if (S.yo && !S.cta && !sinClave) return cuenta(arranca); // jugaba desde antes de las claves
   const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search);
   if (/^p[a-z0-9]{15}$/.test(h)) return void abrePreg(h);
   if (grupoVale(h)) { if (grupo?.cod === h && grupo.corre) return; return S.yo ? entraGrupo(h) : invitado(h); }
@@ -288,4 +287,4 @@ $('#yo').onclick = hojaCaras; $('#vs').onclick = e => { if (e.target.closest('#v
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#hc')?.click(); });
 $('#salir').onclick = $('#marca').onclick = () => { if (grupo?.corre) return salGrupo(); if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
 addEventListener('hashchange', arranca);
-arranca();
+arranca(); baja();

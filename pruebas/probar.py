@@ -4,11 +4,12 @@
      frente:cuatro,stop    igual, con los de frente a frente (los juegan dos robots)
      vuelve:naval        cada uno cierra la página en un momento distinto y vuelve
      recarga:penal       uno recarga a media partida de frente a frente
-     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas · preguntas · app
+     corte · tercero · salir · pausa · marcador · pedidos · antes · pique · usuario · cara · tiros · salas · preguntas · app · cuentas
    Lanzar varios a la vez para ir más rápido. PICON_URL=… prueba la página publicada; PICON_MOV=1, con animaciones."""
 import os, sys, threading, http.server, functools, pathlib, re, urllib.parse, json
 from playwright.sync_api import sync_playwright
 from jugadas import foto, jugar, medidas, carpeta, A_LA_VEZ
+from nube_falsa import Nube
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 QUE, _, resto = sys.argv[1].partition(':'); LISTA = resto.split(',') if resto else []
 carpeta[0] = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
@@ -29,11 +30,13 @@ ROBOT = """(ms)=>{clearInterval(window.__r);const visto=new WeakSet(),q=s=>docum
   const v=q('.revisa');if(v)return una(v,()=>{if(ms<300)q('[data-v="1"]').click();setTimeout(()=>q('#ok').click(),1200)});
   const l=[...document.querySelectorAll('.jugando [data-z]:not([disabled]),.jugando [data-k]:not([disabled])')];if(l.length)una(l[0],()=>{const o=[...document.querySelectorAll('.jugando [data-o]')];if(o.length)o[Math.floor(Math.random()*3)].click();setTimeout(()=>{const x=l[Math.floor(Math.random()*l.length)];if(!x.disabled)x.click()},300)})},30)}"""
 with sync_playwright() as pw:
-    nav = pw.chromium.launch()
+    nav = pw.chromium.launch(); NUBE = Nube()
     def movil(nombre, oscuro):
         c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if MOV else 'reduce')
-        p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
-    def perfil(p, nombre, m): p.click(f'button[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
+        NUBE.pon(c); p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{nombre}: {e}')); p.on('console', lambda m: errores.append(f'{nombre}: {m.text}') if m.type == 'error' else None); return p
+    def perfil(p, nombre, m, clave='1234'):   # nombre y clave; si es nuevo, también personaje
+        p.fill('#nombre', nombre); p.fill('#clave', clave); p.click('#ok'); p.click(f'button[data-m="{m}"]'); foto(p, 'perfil'); p.click('#ok')
+    def cambia_perfil(p, nombre, m): p.click(f'button[data-m="{m}"]'); p.fill('#nombre', nombre); p.click('#ok')
     def enlace(p): return re.search(r'http\S+', urllib.parse.unquote(p.locator('#wa').get_attribute('href').split('text=')[1])).group(0)
     def juntos(*ps):
         for p in ps: p.wait_for_selector('.inicio #ir', timeout=15000); p.wait_for_function("vista==='sala'&&conectado()&&document.querySelector('.tanteo .conectado')", timeout=15000)
@@ -77,10 +80,10 @@ with sync_playwright() as pw:
             ds['abcdefgh'] = {'P': {'id': 'abcdefgh', 'g': 'ojo', 'p': [None, None], 'd': []}, 'est': 'enviado', 'ts': 3}
             return json.dumps({'yo': {'u': yo, 'n': n, 'm': m}, 'int': {'x': 1}, 'sala': {'cod': 'zz', 'rol': 0}, 'riv': {el: {'g': 3 - 2 * rol, 'p': 1 + 2 * rol, 'e': 0, 'n': 'Leo' if n == 'Ana' else 'Ana', 'm': 1 - m, 'ts': 5}, 'mesa:pepexxxx': {'g': 1, 'p': 0, 'e': 0, 'n': 'Pepe', 'm': 2, 'ts': 9}}, 'duelos': ds})
         for p, x in ((A, viejo('aaaaabbbbb', 'Ana', 'cccccddddd', 0, 0)), (B, viejo('cccccddddd', 'Leo', 'aaaaabbbbb', 1, 1))):
-            p.goto(URL + 'README.md'); p.evaluate("s=>localStorage.setItem('pique1',s)", x); p.goto(URL)
+            p.goto(URL + 'README.md'); p.evaluate("s=>localStorage.setItem('pique1',s)", x); p.goto(URL); p.fill('#clave', '1234'); p.click('#ok')
         juntos(A, B); foto(A, 'antes'); assert A.locator('.tanteo b').all_inner_texts() == ['3', '1']; assert [p.locator('#deudas').inner_text() for p in (A, B)] == ['1', '1']; A.click('nav [data-v=marcador]'); foto(A, 'antes-deuda'); assert 'Paga C' in A.inner_text('.deudas') and A.locator('.deudas li').count() == 1; print('las deudas viejas quedaron en una: OK'); A.goto('about:blank'); A.goto(URL + '#abcdefgh.xyz'); assert 'link es de antes' in A.inner_text('main'); foto(A, 'antes-link'); A.click('#ok'); juntos(A, B); print('los de antes entran solos y el link viejo avisa: OK')
         print('ERRORES:', errores or 'ninguno'); sys.exit()
-    A.goto(URL); foto(A, 'portada'); A.click('#ir'); foto(A, 'perfil'); perfil(A, 'Ana', 0); A.wait_for_selector('#wa'); url = enlace(A); assert A.locator('nav [data-v=lista]').is_disabled(); A.wait_for_timeout(400); foto(A, 'sala-espera')
+    A.goto(URL); foto(A, 'cuenta'); perfil(A, 'Ana', 0); A.wait_for_selector('.inicio #varios'); foto(A, 'portada'); A.click('#ir'); A.wait_for_selector('#wa'); url = enlace(A); assert A.locator('nav [data-v=lista]').is_disabled(); A.wait_for_timeout(400); foto(A, 'sala-espera')
     if QUE == 'pausa':
         A.wait_for_function("document.querySelector('#red').textContent.startsWith('No conecta')", timeout=25000); foto(A, 'pausa'); print('avisa que no conecta: OK'); print('ERRORES:', errores or 'ninguno'); sys.exit()
     B.goto(url); foto(B, 'invitado'); B.click('#ir'); perfil(B, 'Leo <b>', 0 if QUE == 'pedidos' else 1); juntos(A, B); foto(A, 'sala-A'); foto(B, 'sala-B'); print('entran los dos antes de elegir juego: OK')
@@ -130,9 +133,9 @@ with sync_playwright() as pw:
             B.goto('about:blank'); A.wait_for_function("document.body.textContent.includes('Falta Leo')", timeout=15000); foto(A, 'salir-falta'); assert A.locator('nav [data-v=lista]').is_disabled(); A.click('#deja'); foto(A, 'salir-sinsala'); A.click('[data-s]'); B.goto(URL); juntos(A, B); print('salir, irse y volver con el mismo: OK')
         elif QUE == 'app':   # instalada en un iPhone: arranca en blanco y todo entra pegando links
             LL = os.environ['PICON_LLAVE']
-            A.evaluate("k=>{location.hash=k}", LL); A.wait_for_selector('.tarjeta', timeout=6000); mio = A.evaluate('linkSala(true)'); u = A.evaluate('S.yo.u'); assert mio.endswith('.0.' + LL) and LL not in A.evaluate('linkSala()')
-            C = movil('C', False); C.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})"); C.goto(URL); foto(C, 'app-inicio'); C.click('#pegar'); C.fill('#elink', 'hola'); C.click('#ok'); assert C.inner_text('#mal'); foto(C, 'app-pegar')
-            C.fill('#elink', '🥊 Mi entrada a Picón (es solo para mí, soy Ana):\n' + mio); C.click('#ok'); C.wait_for_function('S.yo&&S.conPreg&&conectado()', timeout=12000); assert C.evaluate('S.yo.u') == u and C.locator('nav [data-v=preguntas]').is_visible(); foto(C, 'app-dentro'); print('entrada pegada: mismo usuario y con preguntas: OK')
+            A.evaluate("k=>{location.hash=k}", LL); A.wait_for_selector('.tarjeta', timeout=6000); u = A.evaluate('S.yo.u'); assert LL not in A.evaluate('linkSala()'); A.wait_for_function('!S.cta.sucio', timeout=9000)
+            C = movil('C', False); C.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})"); C.goto(URL); foto(C, 'app-inicio'); C.fill('#nombre', 'ana'); C.fill('#clave', '1234'); C.click('#ok'); C.wait_for_function('S.yo&&S.conPreg&&conectado()', timeout=12000); assert C.evaluate('S.yo.u') == u and C.locator('nav [data-v=preguntas]').is_visible(); foto(C, 'app-dentro'); print('entra con nombre y clave: mismo usuario y con preguntas: OK')
+            C.click('nav [data-v=salas]'); C.click('#pegar'); C.fill('#elink', 'hola'); C.click('#ok'); assert C.inner_text('#mal'); foto(C, 'app-pegar'); C.click('#no')
             C.click('nav [data-v=salas]'); foto(C, 'app-salas'); C.click('#pegar'); C.fill('#elink', URL + '#abcdefghj2'); C.click('#ok'); C.wait_for_function("S.sala&&S.sala.cod==='abcdefghj2'", timeout=5000); print('link de otra sala pegado: OK'); assert not B.locator('#pegar').count()
         elif QUE == 'preguntas':
             q = lambda p: p.inner_text('.tarjeta blockquote'); assert not A.locator('nav [data-v=preguntas]').is_visible(); foto(A, 'preg-nadie'); LL = os.environ.get('PICON_LLAVE')
@@ -198,15 +201,27 @@ with sync_playwright() as pw:
             foto(B, 'cara-fin'); cambia(B, A, '.mia .tirale', 28, '.fin .mascara'); cambia(A, B, '#vsyo', 0, '#vs .mascara'); [p.click('#salir') for p in (A, B)]; juntos(A, B); cambia(A, B, '#cara', 20, '.cara'); cambia(B, A, '#yo', 25, '.cara'); foto(A, 'cara-sala')
             A.evaluate("cambiaCara(2)"); B.evaluate("cambiaCara(2)"); A.wait_for_timeout(1500); a, b = [p.evaluate('[S.yo.m,sala.otro.m]') for p in (A, B)]; assert a == b[::-1] and a[0] != a[1], (a, b); print('en el resultado, en la sala y los dos el mismo a la vez: OK'); [p.reload() for p in (A, B)]; juntos(A, B); assert [A.evaluate('S.yo.m'), B.evaluate('S.yo.m')] == [a[0], b[0]]; assert all(p.evaluate('document.documentElement.dataset.mundo===mundoDe(S.yo.m)') for p in (A, B)); print('se queda guardado, cada uno con su fondo: OK')
         elif QUE == 'usuario':
-            robots(); acaba(); robots(False); c = cuenta(); [p.click('#salir') for p in (A, B)]; juntos(A, B); foto(A, 'pique-sala'); A.click('#yo'); foto(A, 'cara-hoja'); A.click('#hu'); foto(A, 'usuario'); mia = re.search(r'http\S+', urllib.parse.unquote(A.locator('#wa').get_attribute('href').split('text=')[1])).group(0); A.click('#marca'); B.click('#yo'); B.click('#hu'); B.click('#cop')
-            de_leo = B.evaluate('linkSala(true)'); invita = A.evaluate('linkSala()'); B.close()
-            C = movil('C', True); C.goto(de_leo); juntos(C); assert C.evaluate('S.yo.n') == 'Leo <b>'; C.wait_for_function("S.riv[S.sala.con].g+S.riv[S.sala.con].p===1", timeout=6000); foto(C, 'usuario-entrada'); print('celular nuevo con su entrada: entra como Leo y recupera la cuenta: OK')
-            D = movil('D', True); D.goto(invita); foto(D, 'usuario-quien'); assert 'Quién eres' in D.inner_text('main'); D.click('[data-q="1"]'); C.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); foto(C, 'usuario-repetido'); juntos(D); print('el link pregunta quién eres, y el usuario queda en un solo celular: OK')
-            C.click('#ok'); D.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); juntos(C, A); print('«Seguir acá» lo recupera: OK'); C.close()
-            E = movil('E', True); E.goto(url); foto(E, 'usuario-primer-link'); assert 'Ana te espera' in E.inner_text('main'); A.wait_for_function('!conectado()', timeout=15000); E.click('#ir'); perfil(E, 'Leito', 2); E.wait_for_function("document.body.textContent.includes('¿Eres Leo')", timeout=9000); foto(E, 'usuario-erestu'); E.click('#si'); juntos(E, A); E.wait_for_function("S.yo.n==='Leo <b>'&&S.riv[S.sala.con].g+S.riv[S.sala.con].p===1", timeout=9000)
-            assert A.evaluate("Object.keys(S.riv).length") == 1 and A.inner_text('.tanteo').count('Leo'); print('celular en blanco con el primer link: lo reconocen y recupera todo: OK')
-            E.click('#yo'); E.click('#hu'); E.click('#cam'); foto(E, 'usuario-cambia'); perfil(E, 'Leonidas', 3); A.wait_for_function("document.querySelector('.tanteo')?.textContent.includes('Leonidas')", timeout=6000); print('cambia de nombre y el otro lo ve: OK')
-            F = movil('F', False); F.goto(mia); juntos(F); print('entrada de Ana en otro celular: OK')
+            quieto = lambda p: p.wait_for_function('S.cta&&!S.cta.sucio', timeout=15000); marca = 'S.riv[S.sala.con].g+S.riv[S.sala.con].p===1'
+            robots(); acaba(); robots(False); cuenta(); [p.click('#salir') for p in (A, B)]; juntos(A, B); foto(A, 'pique-sala'); A.click('#yo'); foto(A, 'cara-hoja'); A.click('#hu'); foto(A, 'usuario'); assert 'Ana' in A.inner_text('.reglas b'); A.click('#marca'); invita = A.evaluate('linkSala()'); [quieto(p) for p in (A, B)]; u = B.evaluate('S.yo.u'); B.close(); A.goto('about:blank')
+            C = movil('C', True); C.goto(URL); C.fill('#nombre', 'LEO <b>'); C.fill('#clave', '9999'); C.click('#ok'); C.wait_for_function("document.querySelector('#mal').textContent.includes('no es su clave')"); foto(C, 'usuario-mala'); C.fill('#clave', '1234'); C.click('#ok')
+            C.wait_for_function("vista==='sala'&&" + marca, timeout=9000); assert C.evaluate('S.yo.u') == u and C.evaluate("Object.values(S.piques).length") == 1; foto(C, 'usuario-entrada'); print('celular en blanco, sin nadie conectado: nombre, clave y vuelve todo: OK')
+            D = movil('D', True); D.goto(URL); D.fill('#nombre', 'leo <b>'); D.fill('#clave', '1234'); D.click('#ok'); C.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); foto(C, 'usuario-repetido'); C.click('#ok'); D.wait_for_function("document.body.textContent.includes('entró por otro lado')", timeout=9000); A.goto(URL); juntos(C, A); print('abierto en dos celulares: se queda el último: OK')
+            C.click('#yo'); C.click('#hu'); C.click('#cam'); foto(C, 'usuario-cambia'); cambia_perfil(C, 'Leonidas', 3); A.wait_for_function("document.querySelector('.tanteo')?.textContent.includes('Leonidas')", timeout=6000); quieto(C); D.goto('about:blank'); D.goto(URL); D.wait_for_function("S.yo.n==='Leonidas'&&S.yo.m===3", timeout=9000); D.goto('about:blank'); print('cambia de nombre y se ve en todos lados: OK')
+            C.click('nav [data-v=sala]'); juntos(C, A); C.click('#yo'); C.click('#hu'); C.click('#cla'); C.fill('#clave', '5555'); foto(C, 'usuario-clave'); C.click('#ok'); C.wait_for_selector('#cla'); C.click('#no'); C.wait_for_selector('#fc', timeout=9000); assert C.evaluate("!S.yo&&!Object.keys(S.riv).length&&!S.conPreg"); foto(C, 'usuario-cerro')
+            C.fill('#nombre', 'Leo <b>'); C.fill('#clave', '5555'); C.click('#ok'); juntos(C, A); assert C.evaluate(marca); print('cambia la clave, cierra sesión y vuelve: OK')
+        elif QUE == 'cuentas':   # lo que le pasó a Salva: otro navegador en blanco, usuario repetido y el otro desconectado
+            quieto = lambda p: p.wait_for_function('S.cta&&!S.cta.sucio', timeout=15000); robots(); acaba(); robots(False); [p.click('#salir') for p in (A, B)]; juntos(A, B); c = B.evaluate('[S.riv[S.sala.con].g,S.riv[S.sala.con].p]'); u = B.evaluate('S.yo.u'); [quieto(p) for p in (A, B)]
+            mira = lambda p: p.evaluate('[S.yo.u,Object.values(S.riv)[0]&&[Object.values(S.riv)[0].g,Object.values(S.riv)[0].p]]')
+            viejo = json.dumps({**json.loads(B.evaluate("localStorage.getItem('pique1')")), 'cta': None}); NUBE.t.pop('leo <b>'); B.goto('about:blank'); A.wait_for_function('!conectado()', timeout=15000); link = A.evaluate('linkSala()'); A.goto('about:blank')
+            # 1: crea sin querer un usuario nuevo y después abre el link del otro y elige al de antes
+            C = movil('C', False); C.goto(URL); perfil(C, 'Leo <b>', 5); C.wait_for_selector('.inicio #varios'); assert C.evaluate('S.yo.u') != u; quieto(C); C.evaluate("h=>{location.hash=h}", link.split('#')[1]); C.click('.quien button:has-text("Leo")'); C.wait_for_function("vista==='sala'"); C.wait_for_timeout(4500); assert mira(C) == [u, c], (mira(C), u, c); foto(C, 'cuentas-uno'); print('usuario repetido: elige al de antes y vuelve el puntaje con el otro desconectado: OK')
+            # 2: con la cuenta sin estrenar en un lado, abre el link en otro navegador en blanco
+            NUBE.t.pop('leo <b>'); D = movil('D', False); D.goto(URL); perfil(D, 'Leo <b>', 5); quieto(D); D.goto('about:blank'); E = movil('E', False); E.goto(link); E.click('.quien button:has-text("Leo")'); E.wait_for_selector('#fc'); foto(E, 'cuentas-link'); assert E.input_value('#nombre') == 'Leo <b>'; E.fill('#clave', '1234'); E.click('#ok'); E.wait_for_function("([u,g,p])=>{const r=Object.values(S.riv)[0];return S.yo.u===u&&r&&r.g===g&&r.p===p}", arg=[u, *c], timeout=6000); quieto(E); D.goto(URL); D.wait_for_function('u=>S.yo.u===u', arg=u, timeout=9000); D.wait_for_timeout(300); assert mira(D) == [u, c], mira(D); print('la cuenta vacía se queda con el usuario de antes en todos lados: OK')
+            # 3: el celular donde sí estaba todo se actualiza y le pide la clave una sola vez
+            NUBE.t.pop('leo <b>'); F = movil('F', False); F.goto(URL + 'README.md'); F.evaluate("s=>localStorage.setItem('pique1',s)", viejo); F.goto(URL); F.wait_for_selector('#fc'); foto(F, 'cuentas-ponle'); F.click('#luego'); F.wait_for_function("vista==='sala'"); F.reload(); F.fill('#clave', '4444'); F.click('#ok'); F.wait_for_function("vista==='sala'"); quieto(F); F.reload(); F.wait_for_function("vista==='sala'"); assert mira(F) == [u, c]; print('el que ya jugaba solo pone su clave: OK')
+            # 4: mismo nombre, otra persona; y servidor caído
+            G = movil('G', False); G.goto(URL); G.fill('#nombre', 'Ana'); G.fill('#clave', '0000'); G.click('#ok'); G.wait_for_function("document.querySelector('#mal').textContent"); NUBE.caida = True; G.click('#ok'); G.click('#sin'); foto(G, 'cuentas-sin'); cambia = G.locator('#nombre'); G.click('button[data-m="7"]'); cambia.fill('Suelto'); G.click('#ok'); G.wait_for_selector('.inicio #varios'); NUBE.caida = False; G.reload(); G.fill('#clave', '7777'); G.click('#ok'); G.wait_for_selector('.inicio #varios'); assert 'suelto' in NUBE.t; print('sin servidor igual se juega y después pone su clave: OK')
+            errores[:] = [e for e in errores if 'Failed to load resource' not in e]; print('pedidos y tamaño:', len(NUBE.pedidos), max(x[1] for x in NUBE.pedidos))
         elif QUE == 'marcador':
             robots(); acaba(); robots(False); [p.click('#salir') for p in (A, B)]; juntos(A, B); [p.click('nav [data-v=marcador]') for p in (A, B)]; foto(B, 'marcador-B')
             assert A.locator('.versus').count() == 1 and not A.locator('.ultimos').count()

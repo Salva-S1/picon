@@ -18,6 +18,8 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Preguntas para pelear.** `js/preguntas.js`, sección aparte, visible solo en los celulares que abrieron el link privado (en el código solo está su huella), sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma.
 
+**Usuarios.** `js/cuenta.js` y `servidor/cuentas.sql` (Supabase): nombre y clave de 4 números. El celular manda y la nube guarda una copia que se junta sola; lo que los demás tienen anotado de uno también vuelve. Si el servidor se cae, se juega igual. En las pruebas hace de servidor `pruebas/nube_falsa.py`.
+
 **Como app.** `app.webmanifest` e `iconos/`: se instala desde el navegador. En iPhone la app no comparte datos con Safari ni recibe links, por eso ahí aparece «Pegar un link».
 
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
