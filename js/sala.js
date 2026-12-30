@@ -119,7 +119,7 @@ function vigila() {
 
 // --- Ponerse de acuerdo ------------------------------------------------------------
 function conectaSala() {
-  if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new Sala(S.sala.cod);
+  if (!S.sala || sala?.cod === S.sala.cod) return; cierraSala(); const s = sala = new (S.prueba ? SalaPrueba : Sala)(S.sala.cod);
   s.oye.est = recibeEstado; s.oye.preg = x => recibePreg(s, x); s.oye.conpreg = () => { s.otroPreg = true; }; oyeCierre(s);
   s.oye.cara = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].trim() || !mascaraVale(v[1])) return; const o = s.otro, m = o.m; o.n = v[0].slice(0, 14); o.m = v[1]; Object.assign(S.riv[o.u], { n: o.n, m: o.m }); s.sinRepetir(); guarda(); otraCara(m, o.m); if (m !== o.m) pista(`${o.n} es ${MASCARAS[o.m].n}`, 2600); };
   s.oye.jue = q => { if (!parVale(q) || !Number.isInteger(q.n)) return; const n = S.sala.n || 0; if (q.n < n || q.n === n && s.rol === 0) return; const igual = s.P && !s.fin && s.P.g === q.g; S.sala.n = q.n;
@@ -160,7 +160,7 @@ function cambiaCara(m, n = S.yo.n) {
 // La hoja de abajo con todos. No toca la pantalla del juego.
 function hojaCaras() {
   const h = $('#hoja'), q = selector('¿Quién quieres ser?', S.yo.m, sala?.otro?.m); h.innerHTML = `<div role="dialog" aria-label="Cambiar de personaje">${q.html}<button class="grande" id="hs">Listo</button><div class="juntos"><button class="enlace" id="hu">Mi usuario</button><button class="enlace" id="hc">Cerrar</button></div></div>`; h.hidden = false; q.une(h);
-  if ((S.sala?.P || grupo?.corre) && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
+  if (S.prueba || (S.sala?.P || grupo?.corre) && $('.jugando')) $('#hu', h).hidden = true; const cierra = () => { h.hidden = true; h.innerHTML = ''; };
   h.onclick = e => { if (e.target === h) cierra(); }; $('#hc', h).onclick = cierra; $('#hu', h).onclick = () => { cierra(); miUsuario(); };
   $('#hs', h).onclick = () => { const m = q.sel; if (m === sala?.otro?.m) return pista(`Ese ya lo tiene ${sala.otro.n}`, 2400); const otro = grupo && grupo.presentes().map(quien).find(x => x.m === m); if (otro) return pista(`Ese ya lo tiene ${otro.n}`, 2400); cierra(); if (m === S.yo.m) return; cambiaCara(m); vibra(40); pista(`Ahora eres ${MASCARAS[m].n}`, 2000); };
   $('[aria-pressed=true]', h).focus({ preventScroll: true });

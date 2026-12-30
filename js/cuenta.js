@@ -17,7 +17,7 @@ const jugados = riv => Object.values(riv || {}).reduce((t, r) => t + (r.g || 0) 
 const soloSala = s => s ? { cod: s.cod, con: s.con, ts: s.ts, n: s.n } : null;
 function paraNube() {
   const d = Object.values(S.duelos).filter(x => x.est === 'hecho').sort((a, b) => b.ts - a.ts).slice(0, 20);
-  return copiaDe({ v: S.v, yo: S.yo, yots: S.yots || 0, riv: S.riv, piques: S.piques, duelos: Object.fromEntries(d.map(x => [x.P.id, { ...x, t: [] }])), sala: soloSala(S.sala), salas: Object.fromEntries(Object.values(S.salas).map(s => [s.cod, soloSala(s)])), grupos: S.grupos, gr: S.gr || null, conPreg: S.conPreg || null, pvistas: S.pvistas || [], pcuando: S.pcuando || {} });
+  return copiaDe({ v: S.v, yo: S.yo, yots: S.yots || 0, riv: S.riv, piques: S.piques, duelos: Object.fromEntries(d.map(x => [x.P.id, { ...x, t: [] }])), sala: soloSala(S.sala), salas: Object.fromEntries(Object.values(S.salas).map(s => [s.cod, soloSala(s)])), grupos: S.grupos, gr: S.gr || null, conPreg: S.conPreg || null, admin: S.admin || null, pvistas: S.pvistas || [], pcuando: S.pcuando || {} });
 }
 let firmaYo; const ponYo = (yo, ts) => { S.yo = yo; S.yots = ts || 0; firmaYo = JSON.stringify(yo); };
 // Lo de la nube y lo de este celular: las cuentas solo suben, así que se queda la más alta de cada una y nada se suma dos veces.
@@ -31,7 +31,7 @@ function juntaNube(R) {
   const libre = !S.sala && !S.gr; if (libre && R.gr && R.grupos?.[R.gr]) S.gr = R.gr; else if (libre && R.sala) S.sala = R.sala;
   [R.sala, ...Object.values(R.salas || {})].forEach(s => { if (s && s.cod !== S.sala?.cod && !S.salas[s.cod]) S.salas[s.cod] = s; });
   Object.entries(R.grupos || {}).forEach(([c, g]) => { if (S.grupos[c]) mezcla(S.grupos[c], g); else S.grupos[c] = g; });
-  if (typeof S.conPreg !== 'string' && R.conPreg) S.conPreg = R.conPreg; S.pvistas = [...new Set([...(R.pvistas || []), ...(S.pvistas || [])])];
+  if (typeof S.conPreg !== 'string' && R.conPreg) S.conPreg = R.conPreg; if (!S.admin && R.admin) S.admin = R.admin; S.pvistas = [...new Set([...(R.pvistas || []), ...(S.pvistas || [])])];
   S.pcuando ??= {}; Object.entries(R.pcuando || {}).forEach(([i, ts]) => { S.pcuando[i] = max(S.pcuando[i], ts); });
 }
 // Lo que los demás tienen anotado de mí. Ellos lo ven al revés. Así vuelve un puntaje aunque el otro no esté conectado.
@@ -47,7 +47,7 @@ function juntaOtros(l) {
 
 // --- Subir y bajar -------------------------------------------------------------------------
 let subiendo = false, turnoSube, ultimoSubido = '', bajo = 0, intentos = 0;
-const anota = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { /* sin memoria */ } };
+const anota = () => { if (!S.prueba) try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { /* sin memoria */ } };
 // guarda() llama acá cada vez que algo cambia; se sube junto, un momento después.
 function porSubir() { if (!S.cta) return; S.cta.sucio = 1; clearTimeout(turnoSube); turnoSube = setTimeout(sube, 1500); }
 async function sube(alSalir) {
@@ -103,13 +103,13 @@ async function creaCuenta(n, k, listo, mal) {
 }
 // Entró bien. Si este celular estaba en blanco, se trae todo; si ya había algo suyo, se junta.
 function entraCuenta(r, n) {
-  const D = r.datos, mio = S.yo, preg = S.conPreg, mismo = mio && paraEntrar(mio.n) === paraEntrar(n); if (!D?.yo) return 'Ese usuario está vacío. Usa otro nombre.';
+  const D = r.datos, mio = S.yo, preg = S.conPreg, admin = S.admin, mismo = mio && paraEntrar(mio.n) === paraEntrar(n); if (!D?.yo) return 'Ese usuario está vacío. Usa otro nombre.';
   if (mio && mio.u !== D.yo.u && jugados(S.riv)) {
     if (!mismo) return `Este celular es de ${mio.n}. Ponle clave a ese usuario primero y después cierra sesión.`;
     const manda = jugados(S.riv) > jugados(D.riv) ? [mio, S.yots] : [D.yo, D.yots]; juntaNube(D); ponYo(manda[0], Date.now()); delete S.riv[S.yo.u]; // la misma persona con dos usuarios: queda el que más ha jugado
   } else if (mio && mio.u === D.yo.u) juntaNube(D);
   else { cierraSala(); cierraGrupo(); S = enBlanco(); juntaNube(D); if (mismo && !jugados(D.riv)) ponYo(mio, Date.now()); // la cuenta está sin estrenar: vale el usuario que eligió
-    if (typeof preg === 'string') S.conPreg = preg; }
+    if (typeof preg === 'string') S.conPreg = preg; if (admin) S.admin = admin; }
   if (MASCARAS[S.yo.m]?.retirado || !mascaraVale(S.yo.m)) S.yo.m = libreDesde((S.yo.m | 0) + 1);
   S.cta = { n: paraEntrar(n), v: n, k: r.llave, rev: r.rev, u: D.yo.u }; bajo = Date.now(); ultimoSubido = ''; juntaOtros(r.otros); guarda(); if (S.yo.u !== D.yo.u) setTimeout(sube, 50); pista(`Hola, ${S.yo.n}`, 2500);
 }

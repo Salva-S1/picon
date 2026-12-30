@@ -22,6 +22,10 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 **Como app.** `app.webmanifest` e `iconos/`: se instala desde el navegador. En iPhone la app no comparte datos con Safari ni recibe links, por eso ahí aparece «Pegar un link».
 
+**Carga.** La pantalla está escrita dentro de `index.html` para que salga antes que todo; la quita `listo()` en `js/app.js`. `sw.js` guarda la app en el celular: la página se pide siempre a internet y lo demás (`?v=N`) sale guardado. **Si se cambia un archivo y no se sube el `?v=`, los celulares se quedan con el viejo para siempre.** Las imágenes de arranque de iPhone se generan con `pruebas/arranque_iphone.py`.
+
+**Sala de pruebas.** `js/prueba.js`, para probar todo con un solo celular contra un robot. Se abre con un link privado (en el código solo está su huella) y queda en la cuenta. Mientras se prueba, `S` es una copia aparte que nunca se guarda. Al agregar un juego hay que enseñarle al robot una jugada: `FALSA` (o `TRAMPA` y `JUGADA`), y si es de frente a frente, un método `<juego>_`. No cubre los grupos. Pruebas: `pruebas/robot.py`.
+
 **Quién es quién.** Cada celular recuerda a su usuario (nombre y personaje; se ve arriba a la derecha). No hay cuentas ni contraseñas:
 - El link de la sala dice quién invita. En un celular sin usuario pregunta «¿Quién eres?» y se escoge.
 - «Tu usuario» da una **entrada personal**: un link solo para uno, que sirve para entrar como uno mismo en otro celular. La cuenta y las deudas se recuperan del celular del otro.
@@ -66,4 +70,4 @@ Para añadir un juego: copiar uno parecido, ponerlo en `CATEGORIAS` y **al final
 - La entrada personal y el link de la sala no llevan contraseña: el que los tenga puede entrar.
 - Los links de la versión anterior (por turnos) ya no sirven: la página lo avisa.
 - Con «Reducir movimiento» puesto en el celular, las animaciones se apagan.
-- Al subir cambios, aumentar el número `?v=` en `index.html` para que los celulares no mezclen archivos viejos y nuevos.
+- Al subir cambios, aumentar **siempre** el número `?v=` en `index.html`, en todos a la vez: sin eso, los celulares no se enteran del cambio.

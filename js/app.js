@@ -22,6 +22,7 @@ const CLAVE = 'pique1';
 let S = { yo: null, duelos: {}, riv: {}, piques: {}, sala: null };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { /* sin memoria: se juega igual */ }
 const guarda = () => {
+  if (S.prueba) return; // en la sala de pruebas no se guarda nada
   const nuevos = l => Object.keys(l).sort((a, b) => l[b].ts - l[a].ts);
   nuevos(S.duelos).slice(60).forEach(i => { delete S.duelos[i]; }); nuevos(S.piques).slice(40).forEach(i => { if (S.piques[i].fin) delete S.piques[i]; });
   const f = JSON.stringify(S.yo); if (f !== firmaYo) { S.yots = Date.now(); firmaYo = f; } if (S.cta) porSubir();
@@ -126,7 +127,7 @@ function pegaLink() {
 function sinSala(cod, l = []) { // l: los que ya son de esa sala, según el link
   if (!S.yo && !cod) return cuenta(vistaSala);
   if (S.yo && !cod && salas().length + grupos().length) return vistaSalas(); const h = l[0];
-  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${cod ? '' : `<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? ${esApp() ? 'Pégalo acá y entras.' : 'Ábrelo y entras de frente.'}</p>${botonPegar()}`}`); armaPegar(m); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
+  const m = portada(h ? { ...h, fuera: true } : null, `<h1>${h ? `${esc(h.n)} te espera` : cod ? 'Te están esperando' : 'Píquense a distancia'}</h1><p>${cod ? 'Entra a la sala y jueguen los dos a la vez.' : 'Los dos a la vez, cada uno en su celular. El que pierde, paga.'}</p><button class="grande" id="ir">${cod ? 'Entrar a la sala' : 'Crear una sala'}</button>${cod ? '' : `<button class="enlace" id="varios">Somos más de dos: armar un grupo</button><p class="nota">¿Te mandaron un link? ${esApp() ? 'Pégalo acá y entras.' : 'Ábrelo y entras de frente.'}</p>${botonPegar()}${botonPrueba()}`}`); armaPegar(m); armaPrueba(m); if ($('#varios', m)) $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
   $('#ir', m).onclick = () => conPerfil(() => entra(cod || nuevoId(10), h));
 }
 function entra(cod, otro) {
@@ -154,9 +155,9 @@ function comoVa(x) { // la línea de cada sala: lo más urgente primero
 const firmaSalas = l => l.map(x => x.cod + x.r?.n + x.r?.m + x.r?.g + x.r?.p + comoVa(x)[0]).join() + grupos().map(g => g.cod + nombreGrupo(g) + comoVaGrupo(g)[0]).join();
 let salasVistas = '';
 function vistaSalas(quieta) {
-  cierraViejos(); const l = salas(); if (!l.length && !grupos().length) return sinSala(); salasVistas = firmaSalas(l);
-  const m = ver(`<h1 class="titulo">Tus salas</h1><p>Toca una y entras.</p><ul class="salas">${grupos().map(tarjetaGrupo).join('')}${l.map(x => { const [t, vivo] = comoVa(x), n = x.r ? esc(x.r.n) : 'Sala nueva'; return `<li ${x.r ? `data-mundo="${mundoDe(x.r.m)}"` : 'class="nueva"'}><button data-s="${x.cod}">${x.r ? mascara(x.r.m) : '<i>?</i>'}<span><b>${n}</b><small class="${vivo ? 'conectado' : ''}">${t}</small></span>${x.r ? `<strong>${x.r.g}<em>a</em>${x.r.p}</strong>` : ''}</button>${x.r ? '' : `<button class="enlace" data-b="${x.cod}">Borrar</button>`}</li>`; }).join('')}</ul><div class="dos"><button class="grande" id="otra">Sala de dos</button><button class="grande claro" id="varios">Grupo hasta 6</button></div>${botonPegar()}`, { nav: 'salas', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
-  armaPegar(m); $$('[data-gr]', m).forEach(b => b.onclick = () => entraGrupo(b.dataset.gr)); $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
+  if (S.prueba) return vistaSala(); cierraViejos(); const l = salas(); if (!l.length && !grupos().length) return sinSala(); salasVistas = firmaSalas(l);
+  const m = ver(`<h1 class="titulo">Tus salas</h1><p>Toca una y entras.</p><ul class="salas">${grupos().map(tarjetaGrupo).join('')}${l.map(x => { const [t, vivo] = comoVa(x), n = x.r ? esc(x.r.n) : 'Sala nueva'; return `<li ${x.r ? `data-mundo="${mundoDe(x.r.m)}"` : 'class="nueva"'}><button data-s="${x.cod}">${x.r ? mascara(x.r.m) : '<i>?</i>'}<span><b>${n}</b><small class="${vivo ? 'conectado' : ''}">${t}</small></span>${x.r ? `<strong>${x.r.g}<em>a</em>${x.r.p}</strong>` : ''}</button>${x.r ? '' : `<button class="enlace" data-b="${x.cod}">Borrar</button>`}</li>`; }).join('')}</ul><div class="dos"><button class="grande" id="otra">Sala de dos</button><button class="grande claro" id="varios">Grupo hasta 6</button></div>${botonPegar()}${botonPrueba()}`, { nav: 'salas', clase: 'pagina' + (quieta === true ? ' quieta' : '') });
+  armaPegar(m); armaPrueba(m); $$('[data-gr]', m).forEach(b => b.onclick = () => entraGrupo(b.dataset.gr)); $('#varios', m).onclick = () => conGrupo('g' + nuevoId(10));
   $$('[data-s]', m).forEach(b => b.onclick = () => entra(b.dataset.s)); $('#otra', m).onclick = () => conPerfil(() => entra(nuevoId(10)));
   $$('[data-b]', m).forEach(b => b.onclick = () => { const c = b.dataset.b; if (S.sala?.cod === c) { cierraSala(); S.sala = null; } delete S.salas[c]; guarda(); vistaSalas(true); });
 }
@@ -267,9 +268,11 @@ function aviso(a, b) { const m = ver(`<div class="reglas">${mascara(2, 'pierde',
 
 // --- Entrar -----------------------------------------------------------------------
 function arranca() {
+  salPrueba(true);
   if (S.yo && !S.cta && !sinClave) return cuenta(arranca); // jugaba desde antes de las claves
   const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search);
   if (/^p[a-z0-9]{15}$/.test(h)) return void abrePreg(h);
+  if (/^a[a-z0-9]{15}$/.test(h)) return void abrePrueba(h);
   if (grupoVale(h)) { if (grupo?.cod === h && grupo.corre) return; return S.yo ? entraGrupo(h) : invitado(h); }
   const L = h.match(/^([a-z0-9]{10})(?:\.([\w-]{8,600}))?(\.0(?:\.(p[a-z0-9]{15}))?)?$/);
   if (L) {
@@ -285,6 +288,20 @@ function arranca() {
 $$('nav button').forEach(b => b.onclick = () => ({ salas: vistaSalas, sala: vistaSala, lista, preguntas, marcador })[b.dataset.v]());
 $('#yo').onclick = hojaCaras; $('#vs').onclick = e => { if (e.target.closest('#vsyo')) hojaCaras(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#hc')?.click(); });
-$('#salir').onclick = $('#marca').onclick = () => { if (grupo?.corre) return salGrupo(); if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
+$('#marca').onclick = () => S.prueba ? hojaPrueba() : $('#salir').onclick();
+$('#salir').onclick = () => { if (grupo?.corre) return salGrupo(); if (sala?.P && !sala.fin) return abandona(); if (sala) suelta(); vistaSala(); };
 addEventListener('hashchange', arranca);
-arranca(); baja();
+
+// --- La pantalla de carga (está en index.html) --------------------------------------------
+// Se va cuando ya están los estilos, las letras y la primera pantalla. Si todo sale guardado del celular, igual se queda un ratito para que no parpadee.
+async function listo() {
+  await Promise.all($$('link[data-estilo]').map(l => l.media === 'all' ? 0 : new Promise(ok => { l.addEventListener('load', ok); })));
+  arranca(); baja(); if (S.cta?.sucio) porSubir(); // quedó algo sin subir la última vez
+  await Promise.race([Promise.all(['400 20px Anton', '400 16px Archivo'].map(f => document.fonts.load(f))).catch(() => {}), espera(1500)]);
+  const c = $('#carga'); c.style.setProperty('--p', 1); await espera(Math.max(120, QUIETO.matches ? 0 : 550 - performance.now()));
+  if (!QUIETO.matches) { c.style.pointerEvents = 'none'; anima($('.diablo', c), [{ scale: 1 }, { scale: 1.35, rotate: '-8deg', offset: .35 }, { scale: 0, rotate: '25deg' }], { duration: 340, fill: 'forwards' }); await anima(c, [{ clipPath: 'circle(150% at 50% 50%)', offset: 0 }, { clipPath: 'circle(75% at 50% 50%)', offset: .4 }, { clipPath: 'circle(0% at 50% 50%)' }], { duration: 360, fill: 'forwards' })?.finished; } c.remove();
+  if ('serviceWorker' in navigator && window.caches) navigator.serviceWorker.register('sw.js').then(guardaApp).catch(() => {}); // sin guardado también funciona
+}
+// La primera vez, lo que ya bajó se guarda en el celular; desde ahí lo reparte sw.js.
+async function guardaApp() { const c = await caches.open('picon'); for (const { name: u } of performance.getEntriesByType('resource')) if (u.startsWith(DIRECCION) && /\?v=|\/fuentes\//.test(u) && !await c.match(u)) await c.add(u).catch(() => {}); if (!await c.match(DIRECCION)) await c.add(DIRECCION); }
+listo();

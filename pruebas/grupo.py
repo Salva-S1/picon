@@ -18,7 +18,7 @@ URL = os.environ.get('PICON_URL') or f'http://127.0.0.1:{srv.server_port}/'
 with sync_playwright() as pw:
     nav = pw.chromium.launch(); NUBE = Nube()
     def movil(n, oscuro=False):
-        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', reduced_motion='no-preference' if MOV else 'reduce')
+        c = nav.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme='dark' if oscuro else 'light', locale='es-PE', service_workers='block', reduced_motion='no-preference' if MOV else 'reduce')
         NUBE.pon(c); p = c.new_page(); p.on('pageerror', lambda e: errores.append(f'{n}: {e}')); p.on('console', lambda m: errores.append(f'{n}: {m.text}') if m.type == 'error' else None); return p
     def perfil(p, nombre, m, clave='1234'):   # nombre y clave; si es nuevo, también personaje
         p.fill('#nombre', nombre); p.fill('#clave', clave); p.click('#ok'); p.click(f'button[data-m="{m}"]'); p.click('#ok')
