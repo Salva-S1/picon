@@ -26,6 +26,8 @@ ROBOT = """(ms)=>{clearInterval(window.__r);const visto=new WeakSet(),q=s=>docum
   const p=q('#p');if(p){if(p.textContent==='¡YA!')una(p,()=>toca(p));return}
   const j=q('#jala');if(j){if(!j.disabled&&n%(ms>300?5:3)===0)toca(j);return}
   if(q('.raya4.mia')){const t=q('#tit');if(t.textContent==='Te toca'&&n%20===0){const l=[...document.querySelectorAll('[data-c]')];l[ms<300&&Math.random()<.7?3:Math.floor(Math.random()*7)].click()}return}
+  if(q('.michi')){if(q('.michi.mia')&&q('#tit').textContent==='Te toca'&&n%12===0){const l=[...document.querySelectorAll('.michi button')].filter(b=>!b.firstChild);l[Math.floor(Math.random()*l.length)].click()}return}
+  const u=q('#otra');if(u){if(!u.disabled&&n%14===0){const p=q('#planto');(!p.disabled&&+q('#pozo').textContent>(ms<300?11:17)?p:u).click()}return}
   const w=document.querySelectorAll('.casilleros input');if(w.length){return una(w[0],()=>{const L=q('.letra b').textContent,A=['ana','loro','ima','eche','ucha'];w.forEach((e,i)=>{if(ms>300&&i===4)return;e.value=(i===2&&ms>300?'Z':L)+(i===0?'ana':A[i]+(ms>300?'x':''));e.dispatchEvent(new Event('input',{bubbles:true}))});setTimeout(()=>{const s=q('#stop');if(s&&!s.disabled)s.click()},1500)})}
   const v=q('.revisa');if(v)return una(v,()=>{if(ms<300)q('[data-v="1"]').click();setTimeout(()=>q('#ok').click(),1200)});
   const l=[...document.querySelectorAll('.jugando [data-z]:not([disabled]),.jugando [data-k]:not([disabled])')];if(l.length)una(l[0],()=>{const o=[...document.querySelectorAll('.jugando [data-o]')];if(o.length)o[Math.floor(Math.random()*3)].click();setTimeout(()=>{const x=l[Math.floor(Math.random()*l.length)];if(!x.disabled)x.click()},300)})},30)}"""

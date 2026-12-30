@@ -46,10 +46,11 @@ if (JUEGO[S.sala?.P?.g]?.retirado && S.duelos[S.sala.P.id]?.est !== 'hecho') { S
 
 const hoy = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-// Un juego por día: 27 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
+// Un juego por día: 33 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
 const CICLO = ['ojo', 'penal', 'reloj', 'mentira', 'ya', 'ykp', 'copia', 'naval', 'globo', 'minas', 'tinta', 'torres', 'memo', 'palabra',
   'combi', 'tacho', 'cuatro', 'cucas', 'stop', 'hilo', 'soga',
-  'gallito', 'jerga', 'punto', 'piso', 'vuelto', 'cuy'];
+  'gallito', 'jerga', 'punto', 'piso', 'vuelto', 'cuy',
+  'ampay', 'michi', 'cola', 'tubos', 'ultima', 'corte'];
 const diaN = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 27)) / 864e5);
 const juegoDe = (d = new Date()) => JUEGO[CICLO[((diaN(d) % CICLO.length) + CICLO.length) % CICLO.length]];
 const necesita = P => JUEGO[P.g].tipo === 'duelo' ? 2 : 3;

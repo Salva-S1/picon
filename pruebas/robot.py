@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         B = movil(); B.goto(URL); B.fill('#nombre', 'salva'); B.fill('#clave', '1234'); B.click('#ok'); B.wait_for_function('!!(S.admin&&S.yo)'); B.click('nav [data-v=salas]'); assert B.locator('#prueba').is_visible(); print('en otro celular sale solo al entrar con la cuenta: OK')
         C = movil(); C.goto(URL); C.evaluate('k=>{location.hash=k}', LLAVE); C.wait_for_selector('#clave'); C.fill('#nombre', 'nuevo'); C.fill('#clave', '1111'); C.click('#ok'); C.click('button[data-m="4"]'); C.click('#ok'); C.wait_for_selector('.controles'); print('link abierto antes de tener usuario: OK')
     if QUE == 'salta':
-        A = movil(); crea(A); entra(A); TODOS = A.evaluate('CATEGORIAS.flatMap(c=>c[1])'); assert len(TODOS) == 27; mal = []
+        A = movil(); crea(A); entra(A); TODOS = A.evaluate('CATEGORIAS.flatMap(c=>c[1])'); assert len(TODOS) == 33; mal = []
         for g in LISTA or TODOS:
             for k in ('yo', 'robot', 'nadie', 'suerte'):
                 A.evaluate("([g,k])=>{quiero=k;suelta();propone(g,'Nada',null,false)}", [g, k]); A.wait_for_selector('.arranque'); A.evaluate('saltaJuego()'); A.wait_for_selector('.fin'); r = gana(A)
@@ -63,6 +63,8 @@ with sync_playwright() as pw:
                 if k == 'yo': foto(A, f'salta-{g}')
                 vale = A.evaluate("()=>{const P=S.duelos[S.sala.P.id].P,J=JUEGO[P.g];if(VIVOS[P.g])return true;try{return comprueba(copiaDe(P)).d.length===necesita(P)}catch(e){return String(e)}}"); assert vale is True, (g, vale)
         print('saltados:', len(LISTA or TODOS), 'juegos con sus cuatro finales'); assert not mal, mal
+    if QUE == 'retratos':   # todas las caras y los ingredientes tienen que salir en los lienzos
+        A = movil(); crea(A); r = A.evaluate("async()=>{enPie().forEach(retrato);INGREDIENTES.forEach(([d],i)=>retrata('ing'+i,d,'-4 -4 108 108',140,140));await espera(1500);return Object.entries(FOTOS).map(([k,z])=>[k,[...z.getContext('2d').getImageData(0,0,z.width,z.height).data].filter((v,i)=>i%4===3&&v>200).length/(z.width*z.height)])}"); print(len(r), 'dibujos, el más vacío:', min(r, key=lambda x: x[1])); assert len(r) == 36 and all(v > .15 for _, v in r), r
     if QUE == 'juega':
         A = movil(); crea(A); entra(A); A.evaluate("quiero='yo'")
         for i, g in enumerate(LISTA):
@@ -80,10 +82,10 @@ with sync_playwright() as pw:
     if QUE == 'carga':
         A = movil(sw='allow', nube=False, reduced_motion='no-preference'); demora[0] = .12; t0 = time.time(); A.goto(URL, wait_until='commit'); A.wait_for_selector('#carga .diablo'); visto = time.time() - t0; A.wait_for_timeout(250); foto(A, 'carga'); A.wait_for_selector('#carga', state='detached', timeout=15000); primera = time.time() - t0
         print(f'primera vez, con internet lento: se ve algo a los {visto:.2f} s y abre a los {primera:.2f} s'); assert A.locator('#nombre').is_visible(); foto(A, 'abierta'); assert A.evaluate("document.fonts.check('20px Anton')&&getComputedStyle(document.body).display==='flex'")
-        A.wait_for_function("navigator.serviceWorker.controller"); A.wait_for_function("caches.open('picon').then(c=>c.keys()).then(l=>l.length>=22)", timeout=15000)
+        A.wait_for_function("navigator.serviceWorker.controller"); A.wait_for_function("caches.open('picon').then(c=>c.keys()).then(l=>l.length>=23)", timeout=15000)
         pedidos.clear(); t0 = time.time(); A.reload(wait_until='commit'); A.wait_for_selector('#carga', state='detached'); print(f'segunda vez: {time.time() - t0:.2f} s, pidió', [x for x in pedidos]); assert not [x for x in pedidos if '?v=' in x or 'fuentes' in x]
         A.context.set_offline(True); A.reload(); A.wait_for_selector('#carga', state='detached'); assert A.locator('#nombre').is_visible(); A.context.set_offline(False); print('sin internet también abre: OK')
-        i = RAIZ / 'index.html'; i.write_text(i.read_text().replace('?v=17', '?v=99')); (RAIZ / 'js/util.js').write_text((RAIZ / 'js/util.js').read_text() + '\nwindow.nueva = 1;'); A.reload(); A.wait_for_function('window.nueva===1', timeout=9000); A.wait_for_function("caches.open('picon').then(c=>c.keys()).then(l=>l.length>=22&&!l.some(r=>/v=17/.test(r.url)))", timeout=9000); print('lo que se publica llega a la siguiente vez y borra lo viejo: OK')
+        i = RAIZ / 'index.html'; i.write_text(i.read_text().replace('?v=18', '?v=99')); (RAIZ / 'js/util.js').write_text((RAIZ / 'js/util.js').read_text() + '\nwindow.nueva = 1;'); A.reload(); A.wait_for_function('window.nueva===1', timeout=9000); A.wait_for_function("caches.open('picon').then(c=>c.keys()).then(l=>l.length>=23&&!l.some(r=>/v=18/.test(r.url)))", timeout=9000); print('lo que se publica llega a la siguiente vez y borra lo viejo: OK')
         assert not errores, errores; demora[0] = 0; rompe[0] = 'js/juegos.js'; B = movil(sw='block', nube=False); B.goto(URL); B.wait_for_selector('#otravez', state='visible', timeout=5000); foto(B, 'nocarga'); rompe[0] = ''; errores.clear(); B.click('#otravez'); B.wait_for_selector('#nombre'); print('si algo no carga, avisa y deja probar de nuevo: OK')
         v = set(__import__('re').findall(r'\?v=(\d+)', (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text())); assert len(v) == 1, v
     print('hay que bajar en:', ', '.join(f'{n} ({y})' for n, x, y in medidas if x > 0 or y > 1) or 'ninguna')

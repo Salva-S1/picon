@@ -4,7 +4,8 @@
 const MAX_GRUPO = 6, TOPE = 40;
 // Los juegos donde cada uno juega lo suyo. [cómo se escribe el puntaje, qué se cuenta, 1 si gana el más bajo]
 const MIDE = { cucas: [String, 'Puntos'], combi: [String, 'Puntos'], tinta: [String, 'Puntos'], globo: [String, 'Puntos'], tacho: [String, 'Bolas que entraron'], reloj: [v => seg(v), 'Error total', 1], hilo: [v => (v / 10).toFixed(1) + ' s', 'Tiempo', 1], memo: [String, 'Vueltas completas'], ojo: [String, 'Puntos'], copia: [v => v + '%', 'Parecido'],
-  gallito: [String, 'Postes en el mejor vuelo'], piso: [String, 'Pisos'], punto: [String, 'Puntos'], vuelto: [String, 'Clientes atendidos'], cuy: [String, 'Veces que lo encontró'], jerga: [String, 'Puntos'] };
+  gallito: [String, 'Postes en el mejor vuelo'], piso: [String, 'Pisos'], punto: [String, 'Puntos'], vuelto: [String, 'Clientes atendidos'], cuy: [String, 'Veces que lo encontró'], jerga: [String, 'Puntos'],
+  ampay: [enSegundos, 'Tiempo', 1], corte: [String, 'Puntos'], cola: [String, 'En la cola al final'], tubos: [enSegundos, 'Tiempo', 1] };
 const DE_GRUPO = Object.keys(MIDE);
 const CAT_GRUPO = CATEGORIAS.map(([n, l]) => [n, l.filter(g => MIDE[g])]).filter(c => c[1].length);
 let grupo = null;

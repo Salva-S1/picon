@@ -7,14 +7,14 @@ Es **solo en línea**: primero entran los dos a la misma sala y después eligen 
 
 1. **Sala.** Uno la crea y manda el link; el otro lo abre y ya están adentro. La sala queda guardada en los dos celulares: la próxima vez basta con abrir Picón los dos, sin link. Solo entran dos.
 2. **Pique.** Todo lo que juegan de corrido es un pique. Al empezar se pone **un solo castigo**; cada juego ganado es un punto. Se termina cuando los dos aceptan («Uno más» lo alarga) o solo, si pasan 6 horas sin jugar. Queda **una sola deuda**, la del que perdió. Empatados no se puede terminar: el siguiente define.
-3. **Juego.** Cualquiera elige entre los 27 (cuatro pestañas: Malicia, Reflejos, Vicio y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 21 días sin repetir.
+3. **Juego.** Cualquiera elige entre los 33 (cuatro pestañas: Malicia, Reflejos, Vicio y Coco) y al otro le aparece solo. Cada día la sala propone uno distinto, 33 días sin repetir.
 4. **Juegan a la vez.** Arriba se ve el marcador en vivo (`avance(…)` en cada juego). El que ya acabó puede tirarle cosas al otro (tomate, huevo, sayonara o torta) para que falle.
    En la sala, antes de elegir juego, también pueden tirarse cosas todo lo que quieran: le caen al personaje del otro y cada sexto golpe es K.O.
 5. **Resultado**, revancha, otro juego o terminar el pique, ahí mismo.
 
 **Salas.** Una por cada persona. En la pestaña «Salas» se ve cómo van con cada una y quién está esperando ahora mismo (el «vigía» escucha las otras salas sin entrar). Al saltar de una a otra, el juego a medias se queda guardado. En cada sala solo entran dos.
 
-**Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Dieciséis juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
+**Grupo (2 a 6).** `js/grupo.js`, aparte de las salas de dos. Link `#g…`. No hay dueño: cada celular tiene el pique completo y lo junta con el de los demás. Veinte juegos (los que cada uno juega lo suyo), un punto por cada persona a la que le ganas, y al terminar paga el último. Terminar el pique necesita a más de la mitad. Pruebas: `pruebas/grupo.py`.
 
 **Preguntas para pelear.** `js/preguntas.js`, sección aparte, visible solo en los celulares que abrieron el link privado (en el código solo está su huella), sin turnos ni puntos: una pregunta a la vez, por temas, y los dos ven la misma. Cada pregunta tiene un número propio que no se reusa. «Adivina» y «Defiéndelo» salen una sola vez; «Esta semana» vuelve a los 7 días y «¿Sigues igual?», a los 30. Cuando se acaban, lo dice y no repite.
 
@@ -51,6 +51,7 @@ Sin instalar, sin cuenta y sin costo. El marcador y las deudas se guardan en cad
 |---|---|
 | `js/juegos.js` y `js/mas-juegos.js` | Los primeros 14 juegos |
 | `js/nuevos.js` | Los 8 siguientes y en qué pestaña va cada uno (`CATEGORIAS`) |
+| `js/arcade.js` y `js/barrio.js` | Los 12 últimos. `barrio.js` también dibuja las caras dentro de los lienzos (`retrato`) |
 | `js/frente.js` | La parte en vivo de ¡Al toque!, Penales y Yan ken po |
 | `js/sala.js` | La sala: conexión, acuerdo de qué se juega, partida, marcador en vivo y datos iguales en los dos |
 | `js/app.js` | Pantallas, marcador, deudas, la lista de `CASTIGOS` y el juego de cada día (`CICLO`) |

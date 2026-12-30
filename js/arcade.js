@@ -23,7 +23,7 @@ const anticucho = color => `<svg viewBox="0 0 100 100" aria-hidden="true">${PALI
 
 const ARCADE = [
   {
-    id: 'gallito', nom: 'Vuela, gallito', tipo: 'duelo', nuevo: true, lema: 'Toca para aletear y no te comas los postes.',
+    id: 'gallito', nom: 'Vuela, gallito', tipo: 'duelo', lema: 'Toca para aletear y no te comas los postes.',
     reglas: ['Toca la pantalla para que el gallito aletee.', 'Pasa por el hueco entre los postes. Cada uno suma 1.', 'Tienes 3 vuelos y vale el mejor.'],
     icono: '<path d="M10 36c0-14 10-22 24-22 4-10 14-10 18-4 6 1 8 7 6 13l4 5-7 3c-2 14-12 22-25 22C18 53 10 46 10 36z"/><circle cx="46" cy="22" r="4" fill="var(--papel)"/><path d="M18 34q10-8 20 2-8 10-20-2z" fill="var(--rojo)"/><path d="M26 52v9M36 52v9" stroke="currentColor" stroke-width="4"/>',
     hacer(el, r, fin) {
@@ -54,7 +54,7 @@ const ARCADE = [
     cuenta(P) { const m = P.d.map(d => Math.max(...d)), s = P.d.map(d => d.reduce((a, b) => a + b)); return { pts: m, uni: 'Postes en el mejor vuelo', desempate: s, detalle: [0, 1, 2].map(i => fila(P.d[0][i], `vuelo ${i + 1}`, P.d[1][i])).join('') }; },
   },
   {
-    id: 'piso', nom: 'Un piso más', tipo: 'duelo', nuevo: true, lema: 'Construye sin permiso. Lo que sobra, se cae.',
+    id: 'piso', nom: 'Un piso más', tipo: 'duelo', lema: 'Construye sin permiso. Lo que sobra, se cae.',
     reglas: ['El piso va de un lado al otro: toca para soltarlo.', 'Lo que queda en el aire se cae y el siguiente sale más chico.', 'Si lo clavas justito, no pierdes nada.'],
     icono: '<path d="M10 46h44v14H10z"/><path d="M14 30h36v14H14z" fill="var(--rojo)"/><path d="M20 14h30v14H20z"/><path d="M28 2h30v10H28z" fill="var(--rojo)"/><path d="M18 50h6v6h-6zM30 50h6v6h-6zM42 50h6v6h-6zM28 18h5v6h-5zM39 18h5v6h-5z" fill="var(--papel)"/>',
     hacer(el, r, fin) {
@@ -81,7 +81,7 @@ const ARCADE = [
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0], b[0]], uni: 'Pisos', desempate: [a[1], b[1]], detalle: fila(a[1], 'justitos', b[1]) }; },
   },
   {
-    id: 'punto', nom: 'Al punto', tipo: 'duelo', nuevo: true, lema: 'Anticuchos: ni crudos ni carbón.',
+    id: 'punto', nom: 'Al punto', tipo: 'duelo', lema: 'Anticuchos: ni crudos ni carbón.',
     reglas: ['Saca cada anticucho cuando esté doradito y echando humo: 1 punto.', 'Si lo sacas crudo, 1 menos.', 'Si se te quema, 1 menos. Son 35 segundos.'],
     icono: '<path d="M6 58L58 6" stroke="currentColor" stroke-width="4"/><rect x="10" y="34" width="18" height="17" rx="5" transform="rotate(-45 19 43)"/><rect x="23" y="21" width="18" height="17" rx="5" transform="rotate(-45 32 30)" fill="var(--rojo)"/><rect x="36" y="8" width="18" height="17" rx="5" transform="rotate(-45 45 17)"/>',
     async hacer(el, r, fin) {
@@ -103,7 +103,7 @@ const ARCADE = [
     cuenta(P) { const [a, b] = P.d; return { pts: [a, b].map(d => d[0] - d[1] - d[2]), uni: 'Puntos', detalle: fila(a[0], 'al punto', b[0]) + fila(a[1], 'crudos', b[1]) + fila(a[2], 'quemados', b[2]) }; },
   },
   {
-    id: 'vuelto', nom: 'El vuelto', tipo: 'duelo', nuevo: true, lema: 'Hay cola y nadie tiene sencillo.',
+    id: 'vuelto', nom: 'El vuelto', tipo: 'duelo', lema: 'Hay cola y nadie tiene sencillo.',
     reglas: ['Sale lo que cuesta y con cuánto te pagan: junta el vuelto exacto.', 'Cuando llegas justo, pasa el siguiente.', 'Si te pasas, empiezas esa cuenta de nuevo. Son 45 segundos.'],
     icono: '<circle cx="24" cy="26" r="20"/><circle cx="42" cy="42" r="19" fill="var(--papel)"/><circle cx="42" cy="42" r="16" fill="var(--rojo)"/><path d="M47 35q-9-4-9 2 0 4 5 5t5 5q0 6-10 2" stroke="var(--papel)" stroke-width="3.500" fill="none"/>',
     async hacer(el, r, fin) {
@@ -124,7 +124,7 @@ const ARCADE = [
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0], b[0]], uni: 'Clientes atendidos', desempate: [-a[1], -b[1]], detalle: fila(a[1], 'veces que se pasó', b[1]) }; },
   },
   {
-    id: 'cuy', nom: '¿Dónde está el cuy?', tipo: 'duelo', nuevo: true, lema: 'Como en la tómbola: no le quites el ojo.',
+    id: 'cuy', nom: '¿Dónde está el cuy?', tipo: 'duelo', lema: 'Como en la tómbola: no le quites el ojo.',
     reglas: ['El cuy se mete en una caja y las cajas se mezclan.', 'Toca la caja donde está. Son 8 rondas.', 'Cada vez hay más cajas y van más rápido. Si empatan, gana el que decidió antes.'],
     icono: '<path d="M8 26h48v32H8z"/><path d="M8 26l6-10h36l6 10z" fill="var(--rojo)"/><path d="M22 58V46q0-10 10-10t10 10v12z" fill="var(--papel)"/>',
     async hacer(el, r, fin) {
@@ -149,7 +149,7 @@ const ARCADE = [
     cuenta(P) { const [a, b] = P.d; return { pts: [a[0], b[0]], uni: 'Veces que lo encontró', desempate: [-a[1], -b[1]], detalle: fila((a[1] / 10).toFixed(1) + ' s', 'decidiendo', (b[1] / 10).toFixed(1) + ' s') }; },
   },
   {
-    id: 'jerga', nom: 'Habla, causa', tipo: 'duelo', nuevo: true, lema: 'Jerga peruana. A ver quién tiene calle.',
+    id: 'jerga', nom: 'Habla, causa', tipo: 'duelo', lema: 'Jerga peruana. A ver quién tiene calle.',
     reglas: ['Sale una palabra y cuatro significados. Uno es la firme y tres son floro.', 'Son 10, con 9 segundos cada una.', 'Mientras más rápido, más puntos: hasta 100. Si fallas, cero.'],
     icono: '<path d="M6 8h40v26H24L12 46V34H6z"/><path d="M52 22h8v24h-6v10L42 46H28v-6h24z" fill="var(--rojo)"/><circle cx="17" cy="21" r="3" fill="var(--papel)"/><circle cx="26" cy="21" r="3" fill="var(--papel)"/><circle cx="35" cy="21" r="3" fill="var(--papel)"/>',
     async hacer(el, r, fin) {
