@@ -46,11 +46,12 @@ if (JUEGO[S.sala?.P?.g]?.retirado && S.duelos[S.sala.P.id]?.est !== 'hecho') { S
 
 const hoy = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-// Un juego por día: 33 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
+// Un juego por día: 47 días sin repetir. El ciclo empezó el 27/12/2026; los juegos nuevos se agregan siempre al final.
 const CICLO = ['ojo', 'penal', 'reloj', 'mentira', 'ya', 'ykp', 'copia', 'naval', 'globo', 'minas', 'tinta', 'torres', 'memo', 'palabra',
   'combi', 'tacho', 'cuatro', 'cucas', 'stop', 'hilo', 'soga',
   'gallito', 'jerga', 'punto', 'piso', 'vuelto', 'cuy',
-  'ampay', 'michi', 'cola', 'tubos', 'ultima', 'corte'];
+  'ampay', 'michi', 'cola', 'tubos', 'ultima', 'corte',
+  'sapo', 'pares', 'plata', 'picas', 'bolitas', 'cuadros', 'bodega', 'yaxes', 'piedritas', 'zapateo', 'globos', 'remate', 'alcancia', 'baja'];
 const diaN = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 27)) / 864e5);
 const juegoDe = (d = new Date()) => JUEGO[CICLO[((diaN(d) % CICLO.length) + CICLO.length) % CICLO.length]];
 const necesita = P => JUEGO[P.g].tipo === 'duelo' ? 2 : 3;
@@ -187,7 +188,7 @@ function repetido() {
 const noSoy = () => { const r = elRival(), cod = S.sala?.cod; cierraSala(); cierraGrupo(); if (cod && r && /^[a-z0-9]{10}$/.test(S.sala.con)) return quienEres(cod, [{ u: S.yo.u, n: S.yo.n, m: S.yo.m }, { u: S.sala.con, n: r.n, m: r.m }]); S.yo = null; cuenta(() => cod ? entra(cod) : vistaSala()); };
 async function copia(b, todo, url) { try { await navigator.clipboard.writeText(todo); b.textContent = 'Copiado'; } catch { b.parentNode.insertAdjacentHTML('afterend', `<input readonly aria-label="Link" value="${esc(url)}">`); b.parentNode.nextSibling.select(); } }
 
-// Los juegos van en tres pestañas para que todo entre sin bajar.
+// Los juegos van en pestañas, con 10 como máximo en cada una, para que todo entre sin bajar.
 let pestana = 0; const TODAS = CATEGORIAS;
 const rejilla = (t, CATEGORIAS = TODAS) => `<h1 class="titulo">${t}</h1><div class="pestanas" role="tablist">${CATEGORIAS.map(([n], i) => `<button role="tab" data-cat="${i}" aria-selected="${i === pestana}">${n}</button>`).join('')}</div>${CATEGORIAS.map(([, l], i) => `<div class="lista" data-panel="${i}" ${i === pestana ? '' : 'hidden'}>${l.map(g => { const j = JUEGO[g], estreno = j.nuevo && !Object.values(S.duelos).some(d => d.P.g === g); return `<button data-g="${g}"><svg viewBox="0 0 64 64" aria-hidden="true">${j.icono}</svg><span><b>${j.nom}</b></span>${estreno ? '<em>nuevo</em>' : ''}</button>`; }).join('')}</div>`).join('')}<button class="enlace" id="suerte">Que decida la suerte</button>`;
 function armaRejilla(m, elige, CATEGORIAS = TODAS) {

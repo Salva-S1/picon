@@ -27,6 +27,10 @@ ROBOT = """(ms)=>{clearInterval(window.__r);const visto=new WeakSet(),q=s=>docum
   const j=q('#jala');if(j){if(!j.disabled&&n%(ms>300?5:3)===0)toca(j);return}
   if(q('.raya4.mia')){const t=q('#tit');if(t.textContent==='Te toca'&&n%20===0){const l=[...document.querySelectorAll('[data-c]')];l[ms<300&&Math.random()<.7?3:Math.floor(Math.random()*7)].click()}return}
   if(q('.michi')){if(q('.michi.mia')&&q('#tit').textContent==='Te toca'&&n%12===0){const l=[...document.querySelectorAll('.michi button')].filter(b=>!b.firstChild);l[Math.floor(Math.random()*l.length)].click()}return}
+  const cu=q('.cuadros');if(cu){if(cu.classList.contains('mia')&&cu.onpointerdown&&n%12===0){const l=cu.libres(),f=(k,x)=>cuadrosDe(k).some(b=>ladosDe(b).filter(q=>l.includes(q)).length===x),k=(ms<300?l.find(k=>f(k,1)):undefined)??l.find(k=>!f(k,2))??l[0],[a,b,c,d]=rayaDe(k),z=cu.getBoundingClientRect(),e=t=>cu.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:7,clientX:z.left+((a+c)*30+14)/328*z.width,clientY:z.top+((b+d)*30+14)/208*z.height}));e('pointerdown');e('pointerup')}return}
+  const pa=q('.pares');if(pa){const l=[...pa.children],M=window.__m=window.__m?.p===pa?window.__m:{p:pa,v:{}};l.forEach((b,i)=>{if(b.firstChild)M.v[i]=b.innerHTML});if(pa.classList.contains('mia')&&l[0].onclick&&n%14===0){const o=l.map((_,i)=>i).filter(i=>!l[i].firstChild),a=l.findIndex(b=>b.className==='vista'),s=i=>ms<300&&M.v[i],k=a>=0?o.find(i=>s(i)&&M.v[i]===l[a].innerHTML):o.find(i=>s(i)&&o.some(j=>j!==i&&M.v[j]===M.v[i])),x=o.filter(i=>!M.v[i]);l[k??(x.length?x:o)[Math.floor(Math.random()*(x.length||o.length))]].click()}return}
+  const bi=q('.billetes7');if(bi)return una(bi,()=>{const l=[...bi.querySelectorAll('button:not(:disabled)')];l[Math.floor(Math.random()*l.length)]?.click()});
+  const pi=q('.piedras');if(pi){if(pi.classList.contains('mia')&&n%16===0){const l=[...pi.querySelectorAll('.mio:not(:disabled)')].filter(b=>b.onclick);l[ms<300?l.length-1:Math.floor(Math.random()*l.length)]?.click()}return}
   const u=q('#otra');if(u){if(!u.disabled&&n%14===0){const p=q('#planto');(!p.disabled&&+q('#pozo').textContent>(ms<300?11:17)?p:u).click()}return}
   const w=document.querySelectorAll('.casilleros input');if(w.length){return una(w[0],()=>{const L=q('.letra b').textContent,A=['ana','loro','ima','eche','ucha'];w.forEach((e,i)=>{if(ms>300&&i===4)return;e.value=(i===2&&ms>300?'Z':L)+(i===0?'ana':A[i]+(ms>300?'x':''));e.dispatchEvent(new Event('input',{bubbles:true}))});setTimeout(()=>{const s=q('#stop');if(s&&!s.disabled)s.click()},1500)})}
   const v=q('.revisa');if(v)return una(v,()=>{if(ms<300)q('[data-v="1"]').click();setTimeout(()=>q('#ok').click(),1200)});
@@ -48,7 +52,12 @@ with sync_playwright() as pw:
     def arranque(*ps):
         for p in ps: p.wait_for_selector('.arranque', timeout=9000)
     def acaba(ms=150000):
-        for p in (A, B): p.wait_for_selector('.fin', timeout=ms)
+        for p in (A, B):
+            for k in range(ms // 1000):   # si algo falló, se corta ahí mismo
+                if p.locator('.fin').count(): break
+                assert not errores, errores
+                p.wait_for_timeout(1000)
+            p.wait_for_selector('.fin', timeout=2000)
         if MOV: A.wait_for_timeout(1300)   # los puntajes suben desde cero
         r = [p.evaluate("()=>[...document.querySelectorAll('.fin h1,.fin .esquinas b,.fin .fila,.fin .pena b,.fin .chivatazo')].map(e=>e.textContent).join('|')") for p in (A, B)]
         assert r[0] == r[1], r; print('mismo resultado en los dos:', r[0][:170]); return r[0]

@@ -46,6 +46,9 @@ const FALSA = {
   hilo: k => [ent(22, 160) + Math.round((1 - k) * 700), hasta(1 - k, 9)], gallito: k => veces(3, () => hasta(k, 40)), piso: k => { const n = hasta(k, 45); return [n, ent(0, n)]; }, punto: k => [hasta(k, 40), hasta(1 - k, 9), hasta(1 - k, 9)], vuelto: k => [hasta(k, 25), hasta(1 - k, 9)], cuy: k => [hasta(k, 8), ent(5, 400)],
   jerga: k => veces(10, () => Math.random() < k ? ent(40, 100) : 0),
   ampay: k => [Math.round(ent(35, 260) * (3 - 2 * k)), hasta(1 - k, 9)], corte: k => [hasta(k, 80), hasta(k, 24), hasta(1 - k, 9)], cola: k => { const n = hasta(k, 60); return [ent(Math.floor(n / 2), n), n]; }, tubos: k => [Math.round(ent(35, 420) * (3 - 2 * k)), ent(30, 120), 3],
+  zapateo: k => [hasta(k, 240), hasta(1 - k, 9)], plata: k => [hasta(k, 25), hasta(k, 12), hasta(k, 7), hasta(1 - k, 8)], alcancia: k => [hasta(k, 3600), 2 ** ent(4, 8)], bodega: k => [hasta(k, 5200), ent(1, 5)],
+  sapo: k => veces(10, () => Math.random() < .2 + k * .75 ? azarDe([100, 200, 200, 300, 300, 500, 1000]) : 0), yaxes: k => [hasta(k * k, 90), hasta(1 - k, 9), Math.floor(k * 5)], bolitas: k => { const n = hasta(k, 12); return [n + (n && Math.random() < k ? 2 : 0), n, n > 11 ? ent(0, 2) : 0]; },
+  globos: k => [hasta(k, 900), hasta(k, 160)], baja: k => [hasta(k, 130), 0], picas: k => [lim(11 - hasta(k, 8), 1, 11), ent(300, 2400)],
 };
 const TRAMPA = {
   minas: () => [[0, 1, 2].reduce(l => { let i; do i = ent(0, 15); while (l.includes(i)); return [...l, i]; }, []).sort((a, b) => a - b), '¡Bip bip, perdiste!'],
@@ -103,7 +106,7 @@ class Robot {
   juega(k, v) {
     const s = this.s, P = s.P, { id, g } = this.q, J = JUEGO[g], pasa = (ms, k, v) => this.luego(ms, () => this.manda(id + k, typeof v === 'function' ? v() : v));
     if (k === 'k') return this.manda(id + 'k', {});
-    if (k === 'ini') { pasa(500, 'ini', 0); if (J.tipo === 'trampa' && !VIVOS[g]) pasa(4500, 't', { d: this.trampa = TRAMPA[g](), z: '', i: 0 }); this.vivo = {}; if (g === 'cuatro') this.cuatro(P); if (g === 'stop') this.stop(P); if (g === 'michi') this.michi(P); if (g === 'ultima') this.ultima(P); if (!VIVOS[g]) this.luego(9000, () => { if (s.P === P && !s.fin) this.dice({ t: 'tira', k: ent(0, COSAS.length - 1) }); }); return; }
+    if (k === 'ini') { pasa(500, 'ini', 0); if (J.tipo === 'trampa' && !VIVOS[g]) pasa(4500, 't', { d: this.trampa = TRAMPA[g](), z: '', i: 0 }); this.vivo = {}; if (g === 'cuatro') this.cuatro(P); if (g === 'stop') this.stop(P); if (g === 'michi') this.michi(P); if (g === 'ultima') this.ultima(P); if (['cuadros', 'pares', 'piedritas'].includes(g)) this[g](P); if (g === 'remate') this.R = { l: lotesDe(azar(P.s + P.g + 'vivo')), m: [1, 2, 3, 4, 5, 6, 7], v: 0 }; if (!VIVOS[g]) this.luego(9000, () => { if (s.P === P && !s.fin) this.dice({ t: 'tira', k: ent(0, COSAS.length - 1) }); }); return; }
     if (k === 't' && J.tipo === 'trampa' && !VIVOS[g]) { this.mia = v.d; return; }
     if (k === 'd') { const d = busca(n => { const d = quiero === 'nadie' ? copiaDe(v.d) : FALSA[g](n, { d1: v.d }); return { d, c: cuentaDe(P, [v.d, d]) }; }); return pasa(2600, 'd', { d, z: g === 'copia' ? garabato(P, d.s) : '', i: 0 }); }
     if (k === 'j') { const d = busca(n => { const j = quiero === 'nadie' ? copiaDe(v.d) : JUGADA[g](n); return { d: j, c: cuentaDe(P, [this.mia, { j, t: this.trampa }, v.d]) }; }); return pasa(2600, 'j', { d, z: '', i: 0 }); }
@@ -135,6 +138,23 @@ class Robot {
   sigueU(d) { const ms = this.haceU(d); if (ms && this.U.q === 1) this.luego(ms, () => this.tiraU()); }
   tiraU() { const U = this.U, d = !U.a ? 1 : quiero === 'yo' ? +(U.d === 1) : quiero === 'robot' ? +(U.d !== 1) : +(U.a < 14); this.manda(this.q.id + 'd' + U.n, d); this.sigueU(d); }
   ultima_(k, n, d) { if (k === 'd' && n === this.U?.n) this.sigueU(d); }
+  // Cuadritos: cierra si puede; si no, busca una raya que no regale nada. Con «Gano yo» no cierra ninguno si puede evitarlo.
+  cuadros(P) { this.C = { T: Array(38).fill(-1), q: azar(P.s + P.g + 'vivo').entre(0, 1), n: 0, p: [0, 0] }; if (this.C.q === 1) this.luego(4700, () => this.raya()); }
+  poneC(l) { const C = this.C; C.T[l] = C.q; C.n++; const m = cuadrosDe(l).filter(b => ladosDe(b).every(k => C.T[k] >= 0)).length; C.p[C.q] += m; if (!m) C.q = 1 - C.q; if (C.q === 1 && Math.max(...C.p) < 8 && C.T.includes(-1)) this.luego(1300, () => this.raya()); }
+  raya() { const C = this.C, l = C.T.map((_, k) => k).filter(k => C.T[k] < 0), con = n => l.filter(k => cuadrosDe(k).some(b => ladosDe(b).filter(q => C.T[q] >= 0).length === n)), cierra = con(3), regala = con(2), sanas = l.filter(k => !cierra.includes(k) && !regala.includes(k)), k = quiero === 'yo' ? azarDe([regala, sanas, cierra].find(x => x.length)) : azarDe([cierra, sanas, regala].find(x => x.length)); this.manda(this.q.id + 'm' + C.n, k); this.poneC(k); }
+  cuadros_(k, n, l) { if (k === 'm' && n === this.C?.n) this.poneC(l); }
+  // ¿Dónde te vi?: se acuerda de todo, de más o menos la mitad o de nada, según quién tenga que ganar.
+  pares(P) { this.M = { ...mazo(azar(P.s + P.g + 'vivo')), n: 0, p: [0, 0], ya: [], par: [], ve: new Set() }; if (this.M.q === 1) this.luego(4700, () => this.voltea()); }
+  poneM(c) { const M = this.M; M.n++; M.par.push(c); if (Math.random() < ({ robot: 1, yo: 0 }[quiero] ?? .45)) M.ve.add(c); if (M.par.length < 2) return M.q === 1 && this.luego(900, () => this.voltea()); const [a, b] = M.par, si = M.cartas[a] === M.cartas[b]; M.par = []; if (si) { M.ya.push(a, b); M.p[M.q]++; } else M.q = 1 - M.q; if (M.q === 1 && Math.max(...M.p) < 6 && M.ya.length < 20) this.luego(si ? 1900 : 2500, () => this.voltea()); }
+  voltea() { const M = this.M, l = M.cartas.map((_, i) => i).filter(i => !M.ya.includes(i) && !M.par.includes(i)), sabe = l.filter(i => M.ve.has(i) || quiero === 'robot'), otra = (i, de) => de.find(k => k !== i && M.cartas[k] === M.cartas[i]), [a] = M.par, c = a === undefined ? sabe.find(i => otra(i, sabe) !== undefined) ?? azarDe(l) : quiero === 'yo' ? azarDe(l.filter(k => M.cartas[k] !== M.cartas[a]).concat(l.length > 1 ? [] : l)) : otra(a, sabe) ?? azarDe(l); this.manda(this.q.id + 'm' + M.n, c); this.poneM(c); }
+  pares_(k, n, c) { if (k === 'm' && n === this.M?.n) this.poneM(c); }
+  // El remate: ve tu billete antes de contestar, así que puede ganarte por uno, dejarte ganar o empatar siempre.
+  remate_(k, i, v, pasa) { if (k !== 'r' || !this.R) return; const { l, m } = this.R, sube = m.filter(x => x > v), baja = m.filter(x => x < v), vale = l[i][0], c = quiero === 'nadie' ? v : quiero === 'robot' ? (vale > 2 || !baja.length ? sube[0] : undefined) ?? m[0] : quiero === 'yo' ? baja.at(-1) ?? m[0] : [...m].sort((a, b) => Math.abs(a - vale) + Math.random() * 3 - Math.abs(b - vale) - Math.random() * 3)[0]; this.R.m = m.filter(x => x !== c); pasa(900, 'r' + i, c); }
+  // Las piedritas: mira qué le queda después de la mejor respuesta tuya.
+  piedritas(P) { this.H = { T: tablero0(), q: azar(P.s + P.g + 'vivo').entre(0, 1), n: 0 }; if (this.H.q === 1) this.luego(4700, () => this.reparte()); }
+  poneH(h) { const H = this.H, R = siembra(H.T, H.q, h); H.T = R.T; H.n++; if (!R.otra) H.q = 1 - H.q; if (!R.fin && H.q === 1) this.luego(1500 + R.pasa.length * (R.pasa.length > 8 ? 95 : 150) + (R.come ? 500 : 0), () => this.reparte()); }
+  reparte() { const { T, n } = this.H, saca = (T, q) => huecosDe(q).filter(i => T[i]).map(i => { const R = siembra(T, q, i); return [i, R.T[CASA[q]] - T[CASA[q]] + (R.otra ? 2 : 0), R.T]; }), l = saca(T, 1).map(([i, g, N]) => [i, g - Math.max(0, ...saca(N, 0).map(x => x[1])) + (quiero === 'suerte' ? Math.random() * 6 : 0)]).sort((a, b) => b[1] - a[1]), c = (quiero === 'yo' ? l.at(-1) : l[0])[0]; this.manda(this.q.id + 'm' + n, c); this.poneH(c); }
+  piedritas_(k, n, c) { if (k === 'm' && n === this.H?.n) this.poneH(c); }
   stop(P) { this.L = azar(P.s + P.g + 'vivo').uno([...'ABCDEFGLMNPRST']); if (quiero !== 'yo') this.luego(50000, () => this.manda(this.q.id + 'stop', 1)); }
   stop_(k, i, v, pasa) { if (k === 'p') pasa(700, 'p', veces(5, x => quiero === 'yo' && x > 1 ? '' : this.L + azarDe(['obotín', 'atatán', 'iriquí', 'uchufleta', 'equetéi']))); if (k === 'v') pasa(1300, 'v', veces(5, () => quiero === 'robot' ? 0 : quiero === 'suerte' ? +(Math.random() < .75) : 1)); }
 }
