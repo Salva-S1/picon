@@ -46,9 +46,9 @@ const FALSA = {
   hilo: k => [ent(22, 160) + Math.round((1 - k) * 700), hasta(1 - k, 9)], gallito: k => veces(3, () => hasta(k, 40)), piso: k => { const n = hasta(k, 45); return [n, ent(0, n)]; }, punto: k => [hasta(k, 40), hasta(1 - k, 9), hasta(1 - k, 9)], vuelto: k => [hasta(k, 25), hasta(1 - k, 9)], cuy: k => [hasta(k, 8), ent(5, 400)],
   jerga: k => veces(10, () => Math.random() < k ? ent(40, 100) : 0),
   ampay: k => [Math.round(ent(35, 260) * (3 - 2 * k)), hasta(1 - k, 9)], corte: k => [hasta(k, 80), hasta(k, 24), hasta(1 - k, 9)], cola: k => { const n = hasta(k, 60); return [ent(Math.floor(n / 2), n), n]; }, tubos: k => [Math.round(ent(35, 420) * (3 - 2 * k)), ent(30, 120), 3],
-  zapateo: k => [hasta(k, 240), hasta(1 - k, 9)], plata: k => [hasta(k, 25), hasta(k, 12), hasta(k, 7), hasta(1 - k, 8)], alcancia: k => [hasta(k, 3600), 2 ** ent(4, 8)], bodega: k => [hasta(k, 5200), ent(1, 5)],
+  zapateo: k => [hasta(k, 240), hasta(1 - k, 9)], plata: k => [hasta(k, 42), hasta(k, 20), hasta(k, 9), hasta(1 - k, 8)], alcancia: k => [hasta(k, 3600), 2 ** ent(4, 8)], bodega: k => [hasta(k, 5200), ent(1, 5)],
   sapo: k => veces(10, () => Math.random() < .2 + k * .75 ? azarDe([100, 200, 200, 300, 300, 500, 1000]) : 0), yaxes: k => [hasta(k * k, 90), hasta(1 - k, 9), Math.floor(k * 5)], bolitas: k => { const n = hasta(k, 12); return [n + (n && Math.random() < k ? 2 : 0), n, n > 11 ? ent(0, 2) : 0]; },
-  globos: k => [hasta(k, 900), hasta(k, 160)], baja: k => [hasta(k, 130), 0], picas: k => [lim(11 - hasta(k, 8), 1, 11), ent(300, 2400)],
+  globos: k => [hasta(k, 900), hasta(k, 160)], baja: k => [hasta(k, 100), 0], picas: k => [lim(11 - hasta(k, 8), 1, 11), ent(300, 2400)],
 };
 const TRAMPA = {
   minas: () => [[0, 1, 2].reduce(l => { let i; do i = ent(0, 15); while (l.includes(i)); return [...l, i]; }, []).sort((a, b) => a - b), '¡Bip bip, perdiste!'],

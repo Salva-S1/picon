@@ -52,6 +52,9 @@ with sync_playwright() as pw:
     COD = re.search(r'#(g\w{10})', urllib.parse.unquote(A.locator('#wa').get_attribute('href'))).group(1); LINK = URL + '#' + COD
     if QUE == 'juegos':
         B, C = entra('Leo', 1, True), entra('Papá', 0); P = [A, B, C]; gente(P, 3)
+        for _ in range(30):   # el cambio llega un instante después que la gente
+            if len({p.evaluate('S.yo.m') for p in P}) == 3: break
+            A.wait_for_timeout(100)
         assert len({p.evaluate('S.yo.m') for p in P}) == 3; print('personaje repetido se cambia solo: OK')
         for i, g in enumerate(LISTA):
             pide(A, g, None if i else 'Invita el pollo'); listos(P); juega(g, P); fin(P); foto(A, f'g-{g}-fin'); foto(B, f'g-{g}-finB'); iguales(P)

@@ -103,6 +103,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.deudas li{display:fl
 .hoy .dos{grid-auto-flow:row;grid-template-columns:auto auto!important;justify-content:space-between}.hoy .dos .grande{grid-column:1/-1}.hoy .dos .ancho{grid-column:auto;justify-self:end}
 /* Penales con muerte súbita y otras listas largas: filas más chicas y, si aún así no entran, la lista se desliza sola. */
 .fin .detalle:has(.fila:nth-child(6)){font-size:13.5px;line-height:1.25;max-height:max(120px,calc(100dvh - 490px));overflow-y:auto}.fin .detalle:has(.fila:nth-child(6)) .fila{padding:2px 0}
+.fin:has(.chivatazo) .detalle:has(.fila:nth-child(6)){max-height:max(110px,calc(100dvh - 528px))}
 /* Cosas para tirarle al otro desde la portada */
 .arsenal{position:absolute;inset:auto 0 9px;display:flex;justify-content:center;gap:10px;pointer-events:none}.arsenal button{pointer-events:auto;width:52px;height:52px;border-radius:50%;background:var(--papel);border:3px solid #1A1210;display:grid;place-items:center}.arsenal svg{width:34px;height:34px}.arsenal button:active{scale:.86}
 /* Las salas: una tarjeta por persona, con el fondo de su mundo */
@@ -134,7 +135,7 @@ nav button[hidden]{display:none}nav{grid-template-columns:none!important;grid-au
 /* Nombre y clave */
 #fc{display:grid;grid-template-columns:1fr 124px;gap:8px 10px;width:100%;text-align:start}#fc label{margin:0 0 4px;display:block}#fc .grande,#fc #mal{grid-column:1/-1}#fc #mal{color:var(--rojo);font-weight:700}#fc #mal:empty{display:none}#fc>div:only-of-type{grid-column:1/-1}
 /* La sala de pruebas */
-.prueba nav [data-v=salas]{display:none}.prueba #marca{color:var(--rojo);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:3px}.controles{display:grid;gap:12px}.gana{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gana button{background:var(--papel);border:3px solid transparent;border-radius:6px;min-height:50px;font-weight:800}
+.prueba nav [data-v=salas]{display:none}.prueba #marca{color:var(--rojo);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:3px}.controles{display:grid;gap:12px}.controles .gana{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controles .gana button{background:var(--papel);border:3px solid transparent;border-radius:6px;min-height:50px;font-weight:800}
 /* Los juegos de barrio.js */
 .rondas:has(:nth-child(11)){gap:5px}.rondas:has(:nth-child(11)) i{width:20px}.lista:has(>:nth-child(7)) em{top:-9px;right:-4px;font-size:11px;padding:3px 6px 4px}
 .lista:has(>:nth-child(9)) button{min-height:clamp(56px,9.4dvh,84px)}
